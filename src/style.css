@@ -650,7 +650,7 @@ button:focus-visible {
 .controlbar {
   position: absolute;
   bottom: 20px;
-  left: calc(50% - 40px);
+  left: calc(50% - 46px);
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -729,22 +729,22 @@ button:focus-visible {
 
 .speed-group {
   display: flex;
-  gap: 2px;
-  padding: 3px;
+  gap: 1px;
+  padding: 2px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border);
   border-radius: 12px;
 }
 
 .speed {
-  min-width: 34px;
-  padding: 6px 8px;
+  min-width: 0;
+  padding: 6px 4px;
   border: none;
   border-radius: 9px;
   background: transparent;
   color: var(--muted);
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
@@ -1580,8 +1580,10 @@ button:focus-visible {
     left: 50%;
     bottom: calc(100% + 74px);
     transform: translateX(-50%) translateY(6px);
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px;
+    width: min(320px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
     padding: 6px;
     background: rgba(8, 12, 24, 0.92);
     border: 1px solid var(--border);
@@ -1607,11 +1609,17 @@ button:focus-visible {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 46px;
+    width: 100%;
+    min-width: 0;
     height: 44px;
-    padding: 0 8px;
+    padding: 0 4px;
     font-size: 13px;
     border-radius: 12px;
+  }
+
+  /* 7 seçenek 4 sütuna 4 + 3 dizilir; son (100×) hücreyi doldurur */
+  .speed-group .speed:last-child {
+    grid-column: span 2;
   }
 
   /* Görünüm ayarları açılır menüsü */

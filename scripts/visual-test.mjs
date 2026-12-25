@@ -287,6 +287,23 @@ async function desktop() {
   check('100× hız gerçekten ~100× ilerletir', speed.rate > 70 && speed.rate < 130 && speed.active === '100×', `oran=${speed.rate.toFixed(1)}`);
   await page.click('.speed[data-speed="1"]');
 
+  // Yavaş hızlar: 0.25× ve 0.50× listede ve gerçekten yavaş ilerletiyor
+  const speedTexts = await page.evaluate(() => [...document.querySelectorAll('#speed-group .speed')].map((b) => b.textContent.trim()));
+  check('Hız seçenekleri 0.25× ve 0.50× dahil 7 öğe', JSON.stringify(speedTexts) === JSON.stringify(['0.25×', '0.50×', '1×', '5×', '10×', '50×', '100×']), JSON.stringify(speedTexts));
+  for (const [value, expectedLabel, lo, hi] of [[0.25, '0.25×', 0.15, 0.4], [0.5, '0.50×', 0.35, 0.65]]) {
+    await page.click(`.speed[data-speed="${value}"]`);
+    const slow = await page.evaluate(async () => {
+      const s = window.__solaris;
+      const t0 = s.getState().simTime;
+      const r0 = performance.now();
+      await new Promise((r) => setTimeout(r, 1200));
+      const dtReal = (performance.now() - r0) / 1000;
+      return { rate: (s.getState().simTime - t0) / dtReal, active: document.querySelector('.speed.is-active')?.textContent, scale: s.getState().timeScale };
+    });
+    check(`${expectedLabel} hızı ~${value}× ilerletir`, slow.rate > lo && slow.rate < hi && slow.active === expectedLabel && slow.scale === value, `oran=${slow.rate.toFixed(3)} ölçek=${slow.scale}`);
+  }
+  await page.click('.speed[data-speed="1"]');
+
   // Görünürlük kontrolleri
   await page.click('#btn-orbits');
   await page.click('#btn-labels');
@@ -540,6 +557,29 @@ async function mobile(width, height, label, dpr = 2) {
     speedOpen.open && speedOpen.expanded === 'true' && speedOpen.visible && speedOpen.rect.bottom <= speedOpen.sheetTop + 1,
     JSON.stringify(speedOpen),
   );
+  const speedMenu = await page.evaluate(() => {
+    const g = document.getElementById('speed-group');
+    const gr = g.getBoundingClientRect();
+    const btns = [...g.querySelectorAll('.speed')].map((b) => {
+      const r = b.getBoundingClientRect();
+      return { t: b.textContent.trim(), w: r.width, h: r.height, inside: r.left >= 0 && r.right <= window.innerWidth && r.top >= 0 && r.bottom <= window.innerHeight };
+    });
+    return {
+      texts: btns.map((b) => b.t),
+      minW: Math.round(Math.min(...btns.map((b) => b.w))),
+      minH: Math.round(Math.min(...btns.map((b) => b.h))),
+      allInside: btns.every((b) => b.inside),
+      cols: getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length,
+      left: Math.round(gr.left),
+      right: Math.round(gr.right),
+      vw: window.innerWidth,
+    };
+  });
+  check(
+    `${label}: hız menüsünde 7 seçenek (0.25×, 0.50× dahil), 44px hedefler ve ekran içinde`,
+    JSON.stringify(speedMenu.texts) === JSON.stringify(['0.25×', '0.50×', '1×', '5×', '10×', '50×', '100×']) && speedMenu.minW >= 44 && speedMenu.minH >= 44 && speedMenu.allInside && speedMenu.cols === 4 && speedMenu.left >= 0 && speedMenu.right <= speedMenu.vw,
+    JSON.stringify(speedMenu),
+  );
   await page.screenshot({ path: `${OUT}/mobile-${width}x${height}-speed.png` });
   await page.click('.speed[data-speed="50"]');
   await page.waitForTimeout(220);
@@ -549,6 +589,28 @@ async function mobile(width, height, label, dpr = 2) {
     open: document.getElementById('controlbar').classList.contains('speed-open'),
   }));
   check(`${label}: hız seçimi uygulanır ve menü kapanır`, speedApplied.speed === 50 && speedApplied.label === '50×' && speedApplied.open === false, JSON.stringify(speedApplied));
+
+  // Yavaş hız çipi: 0.25× seçilince çip etiketi iki ondalıkla güncellenir
+  await page.click('#btn-speed');
+  await page.waitForTimeout(280);
+  await page.click('.speed[data-speed="0.25"]');
+  await page.waitForTimeout(220);
+  const slowApplied = await page.evaluate(() => ({
+    speed: window.__solaris.getState().timeScale,
+    label: document.getElementById('speed-label').textContent,
+    aria: document.getElementById('btn-speed').getAttribute('aria-label'),
+    active: document.querySelector('.speed.is-active')?.textContent,
+    open: document.getElementById('controlbar').classList.contains('speed-open'),
+    chipW: Math.round(document.getElementById('btn-speed').getBoundingClientRect().width),
+    cbL: Math.round(document.getElementById('controlbar').getBoundingClientRect().left),
+    cbR: Math.round(document.getElementById('controlbar').getBoundingClientRect().right),
+    vw: window.innerWidth,
+  }));
+  check(
+    `${label}: 0.25× seçimi çipte 0.25× olarak görünür, menü kapanır`,
+    slowApplied.speed === 0.25 && slowApplied.label === '0.25×' && slowApplied.aria === 'Simülasyon hızı: 0.25×' && slowApplied.active === '0.25×' && slowApplied.open === false && slowApplied.cbL >= 0 && slowApplied.cbR <= slowApplied.vw,
+    JSON.stringify(slowApplied),
+  );
   await page.evaluate(() => window.__solaris.setSpeed(1));
 
   // Ayarlar açılır menüsü (yörüngeler / isimler)

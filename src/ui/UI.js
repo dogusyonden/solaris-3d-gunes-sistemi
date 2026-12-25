@@ -26,6 +26,11 @@ function formatAU(au) {
   return `${au.toFixed(2).replace('.', ',')} AU`;
 }
 
+/** Hız etiketi: 1× altındaki değerler iki ondalıkla (0.25×, 0.50×), diğerleri tam sayı. */
+function formatSpeed(speed) {
+  return `${speed < 1 ? speed.toFixed(2) : speed}×`;
+}
+
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
@@ -881,8 +886,9 @@ export class UI {
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', String(active));
     });
-    this.speedLabel.textContent = `${speed}×`;
-    this.btnSpeed.setAttribute('aria-label', `Simülasyon hızı: ${speed}×`);
+    const label = formatSpeed(speed);
+    this.speedLabel.textContent = label;
+    this.btnSpeed.setAttribute('aria-label', `Simülasyon hızı: ${label}`);
   }
 
   setOrbits(on) {

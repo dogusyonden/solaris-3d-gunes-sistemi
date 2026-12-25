@@ -20,8 +20,8 @@ Three.js ve Vite ile geliştirilmiş, sinematik ve etkileşimli bir 3B Güneş S
 - **Halkalar:** Satürn'ün alfa kanallı, radyal olarak sarılmış ayrıntılı halkaları ve Uranüs'ün 97,8° eğik eksenine dik ince halkaları.
 - **Uzay ortamı:** Samanyolu gökküresi, 12.000 (mobilde 6.500) prosedürel yıldız, hafif nebula bulutları ve uzak galaksiler.
 - **Etkileşim:** Fare/dokunmayla 360° kamera döndürme, yakınlaştırma, bir gök cismine tıklayınca yumuşak sinematik yaklaşma, hareket ederken takip ve her gezegen için ayrı bilimsel bilgi paneli. Geçiş animasyonu sırasında kamera girdisi yok sayılır; böylece geçiş yarıda kesilip yanlış mesafede kilitlenmez.
-- **Kontroller:** Oynat/duraklat, 1× / 5× / 10× / 50× / 100× zaman hızı, yörünge çizgileri, isim etiketleri, genel görünüme dönüş ve geçen süre göstergesi.
-- **Duyarlı arayüz:** Masaüstünde sol menü + sağ bilgi paneli + tam kontrol çubuğu (değişmedi). Tablet/mobilde tam ekran görselleştirme odaklı yeni arayüz: küçük marka, iki ikon buton, sürüklenebilir 3 kademeli alt sayfa ve tek satırlık yüzen kontrol çubuğu; hız ve görünüm ayarları açılır menülerde; sinematik mod. Tüm arayüz Türkçedir.
+- **Kontroller:** Oynat/duraklat, 0.25× / 0.50× / 1× / 5× / 10× / 50× / 100× zaman hızı, yörünge çizgileri, isim etiketleri, genel görünüme dönüş ve geçen süre göstergesi.
+- **Duyarlı arayüz:** Masaüstünde sol menü + sağ bilgi paneli + tam kontrol çubuğu. Tablet/mobilde tam ekran görselleştirme odaklı arayüz: küçük marka, iki ikon buton, sürüklenebilir 3 kademeli alt sayfa ve tek satırlık yüzen kontrol çubuğu; hız ve görünüm ayarları açılır menülerde; sinematik mod. Tüm arayüz Türkçedir.
 
 ## Kurulum ve Çalıştırma
 
@@ -68,11 +68,11 @@ Bu betik kaynak dosyaları `assets-src/` altında önbelleğe alır (indirmeler 
 | `Boşluk` (odak bir düğmede değilken) | Simülasyonu duraklatır / devam ettirir; basılı tutmak tekrar tetiklemez |
 | `Esc` | Açık mobil menüyü / açılır menüyü / sinematik modu kapatır; odağı açan düğmeye geri verir |
 | Alt çubuktaki oynat/duraklat | Yörünge, dönüş ve uydu hareketlerini durdurur / başlatır |
-| 1× · 5× · 10× · 50× · 100× (masaüstü) | Zaman hızını değiştirir (gezegen dönüşleri, yörüngeler, uydular ve bulutlar dahil) |
+| 0.25× · 0.50× · 1× · 5× · 10× · 50× · 100× (masaüstü) | Zaman hızını değiştirir (gezegen dönüşleri, yörüngeler, uydular ve bulutlar dahil); 1× altındaki hızlar simülasyonu yavaşlatır |
 | Yörüngeler · İsimler (masaüstü) | Gezegen yörünge çizgilerini ve isim etiketlerini gösterir / gizler |
 | Genel Görünüm | Kamerayı tüm sistemi gösteren başlangıç açısına döndürür |
 | Mobil: alt sayfa tutamacı / başlığı | Tıklama döngüsü: kapalı → orta → geniş → kapalı (yatayda kapalı ↔ geniş); yukarı/aşağı sürükleme kademeyi değiştirir, kapatma (X) sayfayı küçültür |
-| Mobil: hız çipi (`1×`) | 1× / 5× / 10× / 50× / 100× seçeneklerini yüzen menüde açar; seçim çipe yansır |
+| Mobil: hız çipi (`1×`) | 0.25× / 0.50× / 1× / 5× / 10× / 50× / 100× seçeneklerini 4 sütunlu yüzen menüde açar; seçim çipe yansır |
 | Mobil: ayarlar düğmesi | Yörüngeler ve İsimler anahtarlarını açar; açık durum onay işaretiyle gösterilir |
 | Mobil: sağ üst ikonlar | Gök cisimleri çekmecesini açar (modal, dışarı dokunma / `Esc` kapatır) ve sinematik moda geçirir |
 | Mobil: sinematik mod | Tüm arayüz ve etiketleri gizler; yalnızca sahne ve sağ üstteki çıkış butonu kalır |
@@ -203,11 +203,11 @@ Betik, Chrome'u Playwright ile başlatır ve her senaryoyu gerçek assertion'lar
 - Genel görünüm: başlık, 6 istatistik, etiket çakışmaları, panel/marka engelleri, etiketlerin tıklamayı engellememesi.
 - 9 gezegen/Güneş + 8 uydu (toplam 17 gök cismi): seçim, bilgi paneli (tür, 6 istatistik, "Biliyor muydunuz?"), odak mesafesi, odakta yalnızca seçili cismin etiketlenmesi; Satürn halkalarının kadraja sığması. Mobil 390×844'te menüde 17 öğe, Titan seçimi ve uydu bilgi sayfası.
 - Kamera: geçiş sırasında sürükleme/tekerleğin odağı bozmaması, takip modunda döndürme ve yakınlaştırma, odaklıyken masaüstünden kompakt düzene resize sonrası yeni odak mesafesine uyarlanma, sıfırlama, sahne tıklamasıyla doğru seçim.
-- Duraklatma (simülasyon zamanı durur), 100× hız oranı, yörünge/isim açma-kapama.
+- Duraklatma (simülasyon zamanı durur), 0.25× / 0.50× / 100× hız oranları (0.25× ve 0.50× gerçekten yavaş ilerletir), hız listesinin 7 seçeneği, yörünge/isim açma-kapama.
 - 1920×1080 ve 1024×768 yeniden boyutlandırma; `h1` → `main` belge sırası.
-- Mobil 390×844, 360×800, 430×932, 768×1024, 320×568 ve yatay 844×390 / 740×360: sahne alanı ≥ %80, alt sayfanın 56px kapalı başlaması ve seçimde kapalı kalması, üç kademe (tutamaç döngüsü, kapatma, yukarı/aşağı sürükleme, orta kademede istatistik/fakt gizli, geniş kademede tüm bilgiler + kaydırma, içerik kadar otomatik yükseklik), genel görünümde orta kademede ilk iki özet istatistik, mobilde seçili cisim dışındaki etiketlerin gizlenmesi, hız ve ayarlar açılır menüleri (dışarı tıklama, onay işareti), modal çekmece (odak, `Esc`, scrim, inert), sinematik mod ve çıkış, yatayda üç sütunlu çekmece (17 cismin tamamı görünür) + yan yana sayfa/çubuk, yatayda orta kademenin atlanması, bilgi içeriği bölgesinin (`role="region"`) adlandırılmış olması.
+- Mobil 390×844, 360×800, 430×932, 768×1024, 320×568 ve yatay 844×390 / 740×360: sahne alanı ≥ %80, alt sayfanın 56px kapalı başlaması ve seçimde kapalı kalması, üç kademe (tutamaç döngüsü, kapatma, yukarı/aşağı sürükleme, orta kademede istatistik/fakt gizli, geniş kademede tüm bilgiler + kaydırma, içerik kadar otomatik yükseklik), genel görünümde orta kademede ilk iki özet istatistik, mobilde seçili cisim dışındaki etiketlerin gizlenmesi, hız ve ayarlar açılır menüleri (dışarı tıklama, onay işareti; hız menüsünde 7 seçenek, 4 sütun, 44px hedefler ve 0.25× seçiminin çipe yansıması), modal çekmece (odak, `Esc`, scrim, inert), sinematik mod ve çıkış, yatayda üç sütunlu çekmece (17 cismin tamamı görünür) + yan yana sayfa/çubuk, yatayda orta kademenin atlanması, bilgi içeriği bölgesinin (`role="region"`) adlandırılmış olması.
 
-Son çalıştırmada 281 kontrolün tamamı geçmiştir. Test çalıştırmasında tarayıcı konsolunda hata veya uyarı görülmemiştir. Bağımsız QA denetiminde 109 kontrolün 108'i geçmiş, tek düşük bulgu (740×360 yatayda 1px çakışma) sonrasında giderilmiştir.
+Son çalıştırmada 294 kontrolün tamamı geçmiştir. Test çalıştırmasında tarayıcı konsolunda hata veya uyarı görülmemiştir. Bağımsız QA denetiminde 109 kontrolün 108'i geçmiş, tek düşük bulgu (740×360 yatayda 1px çakışma) sonrasında giderilmiştir.
 
 > Not: `scripts/visual-test.mjs` içindeki `CHROME` yolu Windows'taki standart Google Chrome kurulumuna göredir; farklı bir tarayıcı için `CHROME_PATH` ortam değişkenini kullanın. Üretim derlemesini test etmek için `SOLARIS_URL="http://127.0.0.1:4173/?test=1"` ayarlanabilir.
 
