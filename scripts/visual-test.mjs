@@ -26,6 +26,16 @@ const BODY_NAMES = {
   uranus: 'Uranüs',
   neptune: 'Neptün',
 };
+const MOON_NAMES = {
+  moon: 'Ay',
+  io: 'İo',
+  europa: 'Europa',
+  ganymede: 'Ganymede',
+  callisto: 'Callisto',
+  titan: 'Titan',
+  enceladus: 'Enceladus',
+  triton: 'Triton',
+};
 
 let failed = 0;
 let passed = 0;
@@ -206,6 +216,38 @@ async function desktop() {
       check('Satürn halkaları masaüstü kadraja sığıyor', sat.cx - sat.rpx > 300 && sat.cx + sat.rpx < 1050, JSON.stringify(sat));
     }
     await page.screenshot({ path: `${OUT}/desktop-${id}.png` });
+  }
+
+  // Uydular: menüde gezegenler gibi seçilebilir, kendi bilgi panelleri ve odakları var
+  const menuCount = await page.evaluate(() => document.querySelectorAll('#body-list .body-item').length);
+  check('Menüde 9 gök cismi + 8 uydu = 17 öğe', menuCount === 17, `sayı=${menuCount}`);
+  for (const [id, name] of Object.entries(MOON_NAMES)) {
+    await page.evaluate((mid) => document.querySelector(`#body-list button[data-id="${mid}"]`).click(), id);
+    await waitFollow(page);
+    const info = await page.evaluate(() => {
+      const fact = document.querySelector('.fact');
+      return {
+        title: document.querySelector('.info-title')?.textContent,
+        selectedId: window.__solaris.getState().selectedId,
+        stats: document.querySelectorAll('.stat').length,
+        factVisible: fact ? getComputedStyle(fact).display !== 'none' && fact.getBoundingClientRect().height > 0 : false,
+        sub: document.querySelector('.info-sub')?.textContent,
+        activeItem: document.querySelector('.body-item.is-active')?.dataset.id,
+        labels: [...document.querySelectorAll('.label:not(.is-hidden)')].map((el) => el.dataset.id),
+      };
+    });
+    const ratio = await focusDistanceRatio(page, id);
+    check(
+      `uydu ${id}: seçim ve bilgi paneli`,
+      info.selectedId === id && info.activeItem === id && info.title === name && info.stats === 6 && info.factVisible && /uydusu/.test(info.sub || ''),
+      JSON.stringify(info),
+    );
+    check(
+      `uydu ${id}: odak mesafesi ve etiket`,
+      Math.abs(ratio - 1) < 0.03 && info.labels.length === 1 && info.labels[0] === id,
+      `oran=${ratio.toFixed(3)} etiket=${info.labels.join(',')}`,
+    );
+    if (id === 'io') await page.screenshot({ path: `${OUT}/desktop-moon-io.png` });
   }
 
   // Sıfırlama
@@ -768,6 +810,50 @@ async function mobile(width, height, label, dpr = 2) {
     await page.evaluate(() => window.__solaris.getState().selectedId === null && document.getElementById('sheet-title').textContent === 'Güneş Sistemi'),
   );
 
+  // Uydu seçimi: menüde gezegenler gibi listelenir, kendi bilgi paneliyle açılır
+  if (width === 390) {
+    await page.click('#menu-toggle');
+    await page.waitForTimeout(340);
+    const drawerCount = await page.evaluate(() => document.querySelectorAll('#body-list .body-item').length);
+    await page.evaluate(() => document.querySelector('#body-list button[data-id="titan"]').scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(150);
+    await page.click('#body-list button[data-id="titan"]');
+    await waitFollow(page);
+    const moon = await page.evaluate(() => {
+      const panel = document.getElementById('info-panel');
+      const label = document.querySelector('.label[data-id="titan"]');
+      return {
+        title: document.getElementById('sheet-title').textContent,
+        state: panel.dataset.sheet,
+        labelVisible: Boolean(label && !label.classList.contains('is-hidden')),
+        labels: [...document.querySelectorAll('.label:not(.is-hidden)')].map((el) => el.dataset.id),
+        panelTitle: document.querySelector('.info-title')?.textContent,
+        stats: document.querySelectorAll('.stat').length,
+        menuOpen: document.getElementById('sidebar').classList.contains('is-open'),
+      };
+    });
+    check(`${label}: menüde 17 öğe (uydular dahil)`, drawerCount === 17 && !moon.menuOpen, `sayı=${drawerCount}`);
+    check(
+      `${label}: uydu seçimi (Titan) sayfayı açmaz, etiketi görünür`,
+      moon.title === 'Titan' && moon.state === 'min' && moon.panelTitle === 'Titan' && moon.stats === 6 && moon.labelVisible && moon.labels.length === 1 && moon.labels[0] === 'titan',
+      JSON.stringify(moon),
+    );
+    await page.screenshot({ path: `${OUT}/mobile-${width}x${height}-moon-titan.png` });
+    await page.click('#sheet-handle');
+    await page.waitForTimeout(450);
+    await page.click('#sheet-handle');
+    await page.waitForTimeout(450);
+    const moonFull = await page.evaluate(() => ({
+      state: document.getElementById('info-panel').dataset.sheet,
+      fact: getComputedStyle(document.querySelector('.fact')).display,
+      h: Math.round(document.getElementById('info-panel').getBoundingClientRect().height),
+    }));
+    check(`${label}: uydu bilgi sayfası geniş kademede tüm bilgileri gösterir`, moonFull.state === 'full' && moonFull.fact !== 'none' && moonFull.h > 300, JSON.stringify(moonFull));
+    await page.screenshot({ path: `${OUT}/mobile-${width}x${height}-moon-titan-full.png` });
+    await page.click('#btn-reset');
+    await waitFree(page);
+  }
+
   check(`${label}: konsol temiz`, logs.length === 0, logs.join(' | '));
   check(`${label}: başarısız ağ isteği yok`, badRequests.length === 0, badRequests.join(' | '));
   await ctx.close();
@@ -813,7 +899,7 @@ async function landscape(width, height, label) {
       headingDisplay: heading ? getComputedStyle(heading).display : 'none',
     };
   });
-  check(`${label}: çekmece iki sütun ve 9 cismin tamamı görünür`, drawer.count === 9 && drawer.cols === 2 && !drawer.scrollNeeded && drawer.lastVisible && drawer.headingDisplay === 'none', JSON.stringify(drawer));
+  check(`${label}: çekmece üç sütun ve 17 cismin tamamı görünür`, drawer.count === 17 && drawer.cols === 3 && !drawer.scrollNeeded && drawer.lastVisible && drawer.headingDisplay === 'none', JSON.stringify(drawer));
   await page.screenshot({ path: `${OUT}/mobile-landscape-${width}x${height}-menu.png` });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(260);

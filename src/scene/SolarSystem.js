@@ -214,7 +214,9 @@ export class SolarSystem {
       const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), moonMat);
       moonMesh.scale.setScalar(m.radius);
       moonMesh.name = m.id;
+      moonMesh.userData.bodyId = m.id;
       pivot.add(moonMesh);
+      this.pickables.push(moonMesh);
 
       const line = new THREE.LineLoop(
         new THREE.BufferGeometry().setFromPoints(circlePoints(m.orbitRadius, 96)),
@@ -235,9 +237,22 @@ export class SolarSystem {
         name: m.name,
         group: moonMesh,
         radius: m.radius,
-        color: m.color ?? cfg.color,
+        color: m.color ?? m.tint ?? cfg.color,
         parentId: cfg.id,
         isMoon: true,
+      });
+    }
+
+    // Uydular da gezegenler gibi seçilebilir gök cisimleridir
+    for (const m of moons) {
+      const mc = m.cfg;
+      this.bodies.set(mc.id, {
+        ...mc,
+        group: m.mesh,
+        mesh: m.mesh,
+        isMoonBody: true,
+        orbitPeriod: mc.period,
+        inclination: mc.inclination ?? 0.05,
       });
     }
 
@@ -284,13 +299,15 @@ export class SolarSystem {
         m.mesh.position.set(Math.cos(ma) * m.cfg.orbitRadius, 0, -Math.sin(ma) * m.cfg.orbitRadius);
         // Gelgit kilitli dönüş: uydu her zaman aynı yüzünü gezegene döner
         m.mesh.rotation.y = ma;
-        if (m.cfg.hideUnlessSelected) m.mesh.visible = selectedId === cfg.id;
-        m.line.visible = showOrbits && selectedId === cfg.id;
+        const moonSelected = selectedId === m.cfg.id;
+        if (m.cfg.hideUnlessSelected) m.mesh.visible = selectedId === cfg.id || moonSelected;
+        m.line.visible = showOrbits && (selectedId === cfg.id || moonSelected);
       }
 
       // Odaklanılan cisim seçiliyken diğer yörüngeler geri plana çekilir
       if (selectedId) {
-        p.orbitLine.material.opacity = selectedId === cfg.id ? 0.6 : 0.07;
+        const parentOfSelectedMoon = p.moons.some((m) => m.cfg.id === selectedId);
+        p.orbitLine.material.opacity = selectedId === cfg.id ? 0.6 : parentOfSelectedMoon ? 0.35 : 0.07;
       } else {
         p.orbitLine.material.opacity = p.orbitBaseOpacity;
       }

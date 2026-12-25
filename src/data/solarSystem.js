@@ -200,13 +200,28 @@ export const PLANETS = [
       {
         id: 'moon',
         name: 'Ay',
+        latin: 'Luna',
+        type: 'Doğal Uydu',
+        color: '#e2ddd2',
         radius: 0.2,
         orbitRadius: 1.95,
+        orbitKm: '384.400 km',
         period: 14,
         inclination: 0.1,
         startAngle: 1.1,
         tint: '#f1efe9',
         hideUnlessSelected: true,
+        description:
+          'Dünya’nın tek doğal uydusu. Yüzeyi kraterler, koyu lav ovaları ve dağ sıralarıyla kaplıdır; gelgit kilitli olduğu için Dünya’dan hep aynı yüzünü görürüz.',
+        stats: [
+          ['Çap', '3.474 km'],
+          ['Kütle', '7,35 × 10<sup>22</sup> kg'],
+          ['Dünya’ya uzaklık', '384.400 km (ortalama)'],
+          ['Yörünge süresi', '27,3 Dünya günü'],
+          ['Kendi ekseninde dönüş', '27,3 gün (gelgit kilitli)'],
+          ['Yüzey sıcaklığı', '−173 °C / +127 °C'],
+        ],
+        fact: 'Ay, Dünya’nın gelgitlerini dengeler ve eksen eğikliğini görece sabit tutar. İnsanlığın ayak bastığı tek gök cismidir; ilk iniş Apollo 11 ile 1969’da gerçekleşti.',
       },
     ],
     description:
@@ -268,10 +283,106 @@ export const PLANETS = [
     material: { roughness: 0.95, metalness: 0.0 },
     atmosphere: { color: '#ffd9b0', intensity: 0.45, power: 2.4, scale: 1.06 },
     moons: [
-      { id: 'io', name: 'İo', radius: 0.15, orbitRadius: 3.75, period: 6, inclination: 0.04, startAngle: 0.3, tint: '#ffe08a' },
-      { id: 'europa', name: 'Europa', radius: 0.13, orbitRadius: 4.55, period: 9.5, inclination: 0.05, startAngle: 2.1, tint: '#f3ead8' },
-      { id: 'ganymede', name: 'Ganymede', radius: 0.2, orbitRadius: 5.45, period: 14, inclination: 0.03, startAngle: 4.0, tint: '#cdbfae' },
-      { id: 'callisto', name: 'Callisto', radius: 0.18, orbitRadius: 6.45, period: 21, inclination: 0.06, startAngle: 5.4, tint: '#9b8d80' },
+      {
+        id: 'io',
+        name: 'İo',
+        latin: 'Io',
+        type: 'Doğal Uydu',
+        color: '#f2c35b',
+        radius: 0.15,
+        orbitRadius: 3.75,
+        orbitKm: '421.700 km',
+        period: 6,
+        inclination: 0.04,
+        startAngle: 0.3,
+        tint: '#ffe08a',
+        description:
+          'Jüpiter’in dört büyük Galileo uydusundan en içte olanı. Sarı-turuncu rengini yüzeyini kaplayan kükürt bileşiklerinden alır; gelgit ısınması içini sürekli erimiş tutar.',
+        stats: [
+          ['Çap', '3.643 km'],
+          ['Kütle', '8,93 × 10<sup>22</sup> kg'],
+          ['Jüpiter’e uzaklık', '421.700 km'],
+          ['Yörünge süresi', '1,77 Dünya günü'],
+          ['Kendi ekseninde dönüş', '1,77 gün (gelgit kilitli)'],
+          ['Yüzey sıcaklığı', '−163 °C (volkanlarda 1.300 °C+)'],
+        ],
+        fact: 'Güneş Sistemi’nin volkanik olarak en aktif cismidir; yüzlerce volkanı sürekli kükürt ve silikat püskürtür. Galileo 1610’da bu uyduyu keşfetti.',
+      },
+      {
+        id: 'europa',
+        name: 'Europa',
+        latin: 'Europa',
+        type: 'Doğal Uydu',
+        color: '#e6d9c3',
+        radius: 0.13,
+        orbitRadius: 4.55,
+        orbitKm: '671.000 km',
+        period: 9.5,
+        inclination: 0.05,
+        startAngle: 2.1,
+        tint: '#f3ead8',
+        description:
+          'Jüpiter’in en pürüzsüz uydusu. Parlak buz kabuğu kırmızımsı çatlak ağlarıyla kaplıdır ve altındaki okyanusun varlığına dair güçlü izler taşır.',
+        stats: [
+          ['Çap', '3.122 km'],
+          ['Kütle', '4,80 × 10<sup>22</sup> kg'],
+          ['Jüpiter’e uzaklık', '671.000 km'],
+          ['Yörünge süresi', '3,55 Dünya günü'],
+          ['Kendi ekseninde dönüş', '3,55 gün (gelgit kilitli)'],
+          ['Yüzey sıcaklığı', '−160 °C'],
+        ],
+        fact: 'Europa’nın buz kabuğunun altında tuzlu bir sıvı okyanus bulunduğu düşünülüyor; bu yüzden Dünya dışı yaşam arayışının en önemli hedeflerinden biridir.',
+      },
+      {
+        id: 'ganymede',
+        name: 'Ganymede',
+        latin: 'Ganymede',
+        type: 'Doğal Uydu',
+        color: '#b7ab9c',
+        radius: 0.2,
+        orbitRadius: 5.45,
+        orbitKm: '1.070.400 km',
+        period: 14,
+        inclination: 0.03,
+        startAngle: 4.0,
+        tint: '#cdbfae',
+        description:
+          'Jüpiter’in en büyük uydusu. Buzlu ve kayalık yüzeyi açık renkli kraterli bölgeler ile koyu, oluklu arazilerden oluşur.',
+        stats: [
+          ['Çap', '5.268 km'],
+          ['Kütle', '1,48 × 10<sup>23</sup> kg'],
+          ['Jüpiter’e uzaklık', '1.070.400 km'],
+          ['Yörünge süresi', '7,15 Dünya günü'],
+          ['Kendi ekseninde dönüş', '7,15 gün (gelgit kilitli)'],
+          ['Yüzey sıcaklığı', '−163 °C'],
+        ],
+        fact: 'Ganymede Güneş Sistemi’nin en büyük uydusudur; Merkür’den bile büyüktür ve kendi manyetik alanına sahip tek uydudur.',
+      },
+      {
+        id: 'callisto',
+        name: 'Callisto',
+        latin: 'Callisto',
+        type: 'Doğal Uydu',
+        color: '#8b7f75',
+        radius: 0.18,
+        orbitRadius: 6.45,
+        orbitKm: '1.882.700 km',
+        period: 21,
+        inclination: 0.06,
+        startAngle: 5.4,
+        tint: '#9b8d80',
+        description:
+          'Jüpiter’in dört Galileo uydusunun en dıştakisi. Koyu, kraterli ve jeolojik olarak durağan yüzeyi, erken Güneş Sistemi’nin izlerini korur.',
+        stats: [
+          ['Çap', '4.821 km'],
+          ['Kütle', '1,08 × 10<sup>23</sup> kg'],
+          ['Jüpiter’e uzaklık', '1.882.700 km'],
+          ['Yörünge süresi', '16,69 Dünya günü'],
+          ['Kendi ekseninde dönüş', '16,69 gün (gelgit kilitli)'],
+          ['Yüzey sıcaklığı', '−139 °C'],
+        ],
+        fact: 'Callisto’nun yüzeyi Güneş Sistemi’ndeki en yoğun kraterle kaplı yüzeylerden biridir; neredeyse 4 milyar yıldır büyük bir jeolojik değişim geçirmemiştir.',
+      },
     ],
     description:
       'Güneş Sistemi’nin en büyük gezegeni; kütlesi diğer tüm gezegenlerin toplamının iki buçuk katıdır. Hidrojen ve helyumdan oluşan kalın atmosferi, karakteristik açık-koyu bantlar ve yüzyıllardır gözlemlenen dev fırtınalarla doludur.',
@@ -304,8 +415,56 @@ export const PLANETS = [
     atmosphere: { color: '#ffe3b0', intensity: 0.5, power: 2.4, scale: 1.06 },
     ring: { inner: 1.24, outer: 2.32, texture: 'saturnRing', opacity: 0.96 },
     moons: [
-      { id: 'titan', name: 'Titan', radius: 0.2, orbitRadius: 6.9, period: 16, inclination: 0.05, startAngle: 1.4, tint: '#f2b46a' },
-      { id: 'enceladus', name: 'Enceladus', radius: 0.07, orbitRadius: 5.75, period: 7, inclination: 0.03, startAngle: 4.2, tint: '#f4f8fb' },
+      {
+        id: 'titan',
+        name: 'Titan',
+        latin: 'Titan',
+        type: 'Doğal Uydu',
+        color: '#e3a85c',
+        radius: 0.2,
+        orbitRadius: 6.9,
+        orbitKm: '1.221.870 km',
+        period: 16,
+        inclination: 0.05,
+        startAngle: 1.4,
+        tint: '#f2b46a',
+        description:
+          'Satürn’ün en büyük uydusu. Turuncu puslu atmosferi metan ve azot karışımından oluşur; yüzeyi Dünya’dakine benzer bir hidrolojik döngüye sahiptir.',
+        stats: [
+          ['Çap', '5.150 km'],
+          ['Kütle', '1,35 × 10<sup>23</sup> kg'],
+          ['Satürn’e uzaklık', '1.221.870 km'],
+          ['Yörünge süresi', '15,95 Dünya günü'],
+          ['Kendi ekseninde dönüş', '15,95 gün (gelgit kilitli)'],
+          ['Yüzey sıcaklığı', '−179 °C'],
+        ],
+        fact: 'Titan, kalın azot atmosferi olan tek uydudur. Yüzeyinde sıvı metan ve etandan oluşan göller ile denizler bulunur; Cassini–Huygens misyonu 2005’te yüzeyine bir iniş aracı indirdi.',
+      },
+      {
+        id: 'enceladus',
+        name: 'Enceladus',
+        latin: 'Enceladus',
+        type: 'Doğal Uydu',
+        color: '#e6f1f6',
+        radius: 0.07,
+        orbitRadius: 5.75,
+        orbitKm: '238.000 km',
+        period: 7,
+        inclination: 0.03,
+        startAngle: 4.2,
+        tint: '#f4f8fb',
+        description:
+          'Satürn’ün parlak, buzlu küçük uydusu. Yüzeyi kar ve buzla kaplıdır; buz kabuğunun altında sıvı su içeren bir okyanus olduğu düşünülür.',
+        stats: [
+          ['Çap', '504 km'],
+          ['Kütle', '1,08 × 10<sup>20</sup> kg'],
+          ['Satürn’e uzaklık', '238.000 km'],
+          ['Yörünge süresi', '1,37 Dünya günü'],
+          ['Kendi ekseninde dönüş', '1,37 gün (gelgit kilitli)'],
+          ['Yüzey sıcaklığı', '−198 °C'],
+        ],
+        fact: 'Enceladus’un güney kutbundaki gayzerler uzaya su buharı ve buz parçacıkları fışkırtır; bu püskürmeler Satürn’ün E halkasını besler.',
+      },
     ],
     description:
       'Muhteşem halka sistemiyle tanınan gaz devi. Halkalar, çoğunlukla su buzu ve kayadan oluşan milyarlarca parçacıktan meydana gelir; kalınlıkları yer yer yalnızca on metre kadardır. Yoğunluğu suyunkinden düşük olan tek gezegendir.',
@@ -367,7 +526,31 @@ export const PLANETS = [
     material: { roughness: 0.92, metalness: 0.0 },
     atmosphere: { color: '#5a86ff', intensity: 1.15, power: 2.2, scale: 1.18 },
     moons: [
-      { id: 'triton', name: 'Triton', radius: 0.13, orbitRadius: 3.1, period: -12, inclination: 0.42, startAngle: 2.8, tint: '#d7e6ee' },
+      {
+        id: 'triton',
+        name: 'Triton',
+        latin: 'Triton',
+        type: 'Doğal Uydu',
+        color: '#cdbfc2',
+        radius: 0.13,
+        orbitRadius: 3.1,
+        orbitKm: '354.800 km',
+        period: -12,
+        inclination: 0.42,
+        startAngle: 2.8,
+        tint: '#d7e6ee',
+        description:
+          'Neptün’ün en büyük uydusu. Voyager 2’nin 1989’daki geçişinde yüzeyinin azot buzulları ve “kavun kabuğu” dokusuyla kaplı olduğu görüldü; yüzey sıcaklığı Güneş Sistemi’ndeki en düşük değerlerden biridir.',
+        stats: [
+          ['Çap', '2.707 km'],
+          ['Kütle', '2,14 × 10<sup>22</sup> kg'],
+          ['Neptün’e uzaklık', '354.800 km'],
+          ['Yörünge süresi', '5,88 Dünya günü (ters)'],
+          ['Kendi ekseninde dönüş', '5,88 gün (gelgit kilitli)'],
+          ['Yüzey sıcaklığı', '−235 °C'],
+        ],
+        fact: 'Triton, ana gezegeni Neptün’ün dönüşünün tersi yönde dolanır; büyük olasılıkla Kuiper Kuşağı’ndan yakalanmış bir cüce gezegen parçasıdır.',
+      },
     ],
     description:
       'Güneş’ten en uzak gezegen; koyu mavi rengini metan atmosferine borçludur. Rüzgârları saatte 2.000 km’yi aşabilen, Güneş Sistemi’nin en hızlı fırtınalarına ev sahipliği yapar. Büyük Karanlık Leke gibi geçici fırtınalar yüzeyinde belirip kaybolur.',
@@ -385,6 +568,19 @@ export const PLANETS = [
 
 for (const p of PLANETS) {
   p.orbitRadius = orbitRadiusForAU(p.distanceAU);
+  for (const m of p.moons ?? []) {
+    m.parentId = p.id;
+    m.parentName = p.name;
+  }
 }
 
+/** Tüm uydular (düz liste). */
+export const MOONS = PLANETS.flatMap((p) => p.moons ?? []);
+
 export const BODIES = [SUN, ...PLANETS];
+
+/** Menüde gösterilecek sıralı liste: her gezegenden hemen sonra uyduları gelir. */
+export const MENU_BODIES = [SUN];
+for (const p of PLANETS) {
+  MENU_BODIES.push(p, ...(p.moons ?? []));
+}

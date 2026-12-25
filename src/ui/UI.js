@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BODIES, OVERVIEW, YEAR_SECONDS } from '../data/solarSystem.js';
+import { MENU_BODIES, OVERVIEW, YEAR_SECONDS } from '../data/solarSystem.js';
 
 const _v = new THREE.Vector3();
 
@@ -47,7 +47,12 @@ function statsHtml(stats) {
 }
 
 function bodyInfoHtml(body) {
-  const au = body.distanceAU ? formatAU(body.distanceAU) : 'Güneş Sistemi’nin merkezi';
+  const isMoon = Boolean(body.parentId);
+  const au = isMoon
+    ? `${body.parentName} uydusu`
+    : body.distanceAU
+      ? formatAU(body.distanceAU)
+      : 'Güneş Sistemi’nin merkezi';
   return `
     <div class="info-content swap">
       <div class="info-eyebrow" style="--c:${body.color}"><span class="dot"></span>${body.type}</div>
@@ -168,15 +173,16 @@ export class UI {
 
   #buildBodyList() {
     this.bodyList.innerHTML = '';
-    for (const body of BODIES) {
+    for (const body of MENU_BODIES) {
+      const isMoon = Boolean(body.parentId);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'body-item';
+      btn.className = `body-item${isMoon ? ' is-moon' : ''}`;
       btn.dataset.id = body.id;
-      btn.style.setProperty('--c', body.color);
+      btn.style.setProperty('--c', body.color ?? body.tint ?? '#cccccc');
       const isSun = body.id === 'sun';
-      const sub = isSun ? 'Anakol Yıldızı' : body.type;
-      const au = isSun ? 'Merkez' : formatAU(body.distanceAU);
+      const sub = isSun ? 'Anakol Yıldızı' : isMoon ? `${body.parentName} uydusu` : body.type;
+      const au = isSun ? 'Merkez' : isMoon ? (body.orbitKm ?? '') : formatAU(body.distanceAU);
       btn.setAttribute('aria-label', `${body.name} — ${sub}`);
       btn.innerHTML = `
         <span class="body-swatch" aria-hidden="true"></span>
@@ -694,8 +700,9 @@ export class UI {
 
     for (const item of this.labelItems) {
       const a = item.anchor;
-      // Kompakt düzende uydu etiketleri gösterilmez (gezegen halkalarıyla çakışmayı önler)
-      if (a.isMoon && width <= COMPACT_BREAKPOINT) {
+      // Kompakt düzende uydu etiketleri yalnızca uydunun kendisi seçiliyken gösterilir
+      // (gezegen halkalarıyla çakışmayı önler); masaüstünde ebeveyn seçilince görünür.
+      if (a.isMoon && width <= COMPACT_BREAKPOINT && a.id !== selectedId) {
         item.el.classList.add('is-hidden');
         continue;
       }
@@ -720,7 +727,7 @@ export class UI {
       const sx = (_v.x * 0.5 + 0.5) * width;
       const sy = (-_v.y * 0.5 + 0.5) * height;
       const rpx = (a.radius / Math.max(dist, 0.01)) * (halfH / tanHalf);
-      const isSelected = !a.isMoon && a.id === selectedId;
+      const isSelected = a.id === selectedId;
       candidates.push({
         item,
         anchor: a,

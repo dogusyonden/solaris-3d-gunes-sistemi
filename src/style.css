@@ -375,6 +375,35 @@ button:focus-visible {
   color: var(--accent);
 }
 
+/* Gezegen listesindeki uydu satırları: gezegene bağlı alt öğe olarak girintili */
+.body-item.is-moon {
+  padding-left: 26px;
+}
+
+.body-item.is-moon::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.07);
+  pointer-events: none;
+}
+
+.body-item.is-moon .body-swatch {
+  width: 18px;
+  height: 18px;
+}
+
+.body-item.is-moon .body-name {
+  font-size: 12.5px;
+}
+
+.body-item.is-moon .body-au {
+  font-size: 10px;
+}
+
 .sidebar-foot {
   display: flex;
   flex-wrap: wrap;
@@ -1743,23 +1772,35 @@ button:focus-visible {
   .sidebar {
     top: calc(56px + var(--safe-top));
     max-height: calc(100% - 72px - var(--safe-top) - var(--safe-bottom));
-    width: min(540px, calc(100vw - 16px - var(--safe-left) - var(--safe-right)));
-    padding: 8px;
+    width: min(640px, calc(100vw - 16px - var(--safe-left) - var(--safe-right)));
+    padding: 6px;
   }
 
-  /* Yatayda çekmece iki sütun: 9 cismin tamamı kaydırmadan görünür */
+  /* Yatayda çekmece üç sütun: 17 cismin tamamı kaydırmadan görünür */
   .sidebar .body-list {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-auto-rows: 46px;
-    gap: 2px 6px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 44px;
+    gap: 2px 4px;
     overflow-y: auto;
     padding-right: 0;
   }
 
   .sidebar .body-item {
-    height: 46px;
-    padding: 0 10px;
+    height: 44px;
+    padding: 0 8px;
+  }
+
+  .sidebar .body-item.is-moon {
+    padding-left: 14px;
+  }
+
+  .sidebar .body-item.is-moon::after {
+    display: none;
+  }
+
+  .sidebar .body-au {
+    font-size: 10px;
   }
 }
 

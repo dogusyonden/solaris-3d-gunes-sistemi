@@ -226,7 +226,7 @@ export class CameraController {
     this.mode = 'transition';
     this.followBody = null;
     this.controls.enabled = false;
-    this.controls.minDistance = Math.max(body.radius * 1.45, 0.9);
+    this.controls.minDistance = Math.max(body.radius * 1.6, 0.35);
     this.controls.maxDistance = 320;
   }
 
@@ -298,17 +298,26 @@ export class CameraController {
       _delta.subVectors(_bodyPos, this._lastFollowPos);
 
       if (!body.isSun) {
-        // Gezegen yörüngesinde ilerlerken kamerayı da aynı açı kadar döndür:
-        // gezegen her zaman aydınlık yüzüyle görünür kalır. Açı, simülasyon
-        // zamanından doğrudan hesaplanır; düşük FPS'te bile yön şaşmaz.
-        const periodSeconds = (body.cfg?.periodYears ?? 1) * YEAR_SECONDS;
-        const dTheta = (simDelta * Math.PI * 2) / periodSeconds;
+        // Gezegenlerde yörünge açısı yıl cinsinden periyottan, uydularda ise
+        // gezegen etrafındaki yörünge periyodundan hesaplanır. Kamera ofseti aynı
+        // açı kadar döndürülür: odaklanılan cisim her zaman aydınlık yüzüyle görünür.
+        let dTheta = 0;
+        if (body.cfg?.periodYears) {
+          dTheta = (simDelta * Math.PI * 2) / (body.cfg.periodYears * YEAR_SECONDS);
+        } else if (body.orbitPeriod) {
+          dTheta = (simDelta * Math.PI * 2) / body.orbitPeriod;
+        }
         const inc = body.inclination ?? 0;
         _orbitNormal.set(0, Math.cos(inc), Math.sin(inc));
-        _offset.subVectors(this.camera.position, this._lastFollowPos);
-        _offset.applyAxisAngle(_orbitNormal, dTheta);
-        this.camera.position.copy(_bodyPos).add(_offset);
-        this.controls.target.copy(_bodyPos);
+        if (Math.abs(dTheta) > 1e-9) {
+          _offset.subVectors(this.camera.position, this._lastFollowPos);
+          _offset.applyAxisAngle(_orbitNormal, dTheta);
+          this.camera.position.copy(_bodyPos).add(_offset);
+          this.controls.target.copy(_bodyPos);
+        } else {
+          this.camera.position.add(_delta);
+          this.controls.target.add(_delta);
+        }
       } else {
         this.camera.position.add(_delta);
         this.controls.target.add(_delta);
