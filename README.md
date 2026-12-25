@@ -196,6 +196,34 @@ Son çalıştırmada 133 kontrolün tamamı geçmiştir. Test çalıştırmasın
 
 > Not: `scripts/visual-test.mjs` içindeki `CHROME` yolu Windows'taki standart Google Chrome kurulumuna göredir; farklı bir tarayıcı için `CHROME_PATH` ortam değişkenini kullanın. Üretim derlemesini test etmek için `SOLARIS_URL="http://127.0.0.1:4173/?test=1"` ayarlanabilir.
 
+## Vercel'de Yayınlama
+
+Proje Vercel'e dağıtıma hazırdır:
+
+- `vercel.json` → framework `vite`, build komutu `npm run build`, çıktı klasörü `dist`, statik varlıklar için önbellek başlıkları.
+- `.nvmrc` → Node.js `22` (Vite 8 için 22.12+ gerekir; Vercel güncel 22.x kullanır).
+- Uygulama tamamen statiktir; sunucu tarafı fonksiyon, veritabanı veya ortam değişkeni gerekmez. Tüm dokular ve yazı tipleri depoda yerel olarak bulunur.
+
+### Vercel Paneli ile (önerilen)
+
+1. GitHub deposunu Vercel'e bağlayın: https://vercel.com/new
+2. GitHub hesabınızla giriş yapıp `dogusyonden/solaris-3d-gunes-sistemi` deposunu **Import** edin. (Depo özel ise Vercel'in GitHub erişim iznini onaylayın.)
+3. Ayarlar otomatik algılanır: **Framework Preset: Vite**, **Build Command: `npm run build`**, **Output Directory: `dist`**, **Install Command: `npm install`**. Node.js sürümü `.nvmrc` sayesinde 22.x olur.
+4. **Deploy** düğmesine basın. İlk dağıtım genellikle 1–2 dakika sürer.
+5. Yayın adresi Vercel panelinde görünür; proje adı `solaris-3d-gunes-sistemi` olduğu için beklenen adres `https://solaris-3d-gunes-sistemi.vercel.app` şeklindedir (adres Vercel tarafından atanır; kesin bağlantı dağıtım sonrası panelde doğrulanmalıdır).
+
+### Vercel CLI ile (alternatif)
+
+```bash
+npm install -g vercel
+vercel login          # tarayıcıda Vercel hesabınızla giriş yapın
+vercel --prod         # ilk çalıştırmada proje ayarlarını onaylayın
+```
+
+CLI ilk kurulumda framework'ü `vite`, build komutunu `npm run build` ve çıktı klasörünü `dist` olarak algılar; `vercel.json` bu ayarları zaten tanımlar.
+
+Her `main` dalına yapılan push, Vercel'de otomatik üretim dağıtımı (Production Deployment) tetikler; diğer dallar önizleme (Preview) dağıtımı oluşturur.
+
 ## Bilinen Sınırlar
 
 - Satürn halkaları gezegene gölge düşürmez; halka-gezegen gölge etkileşimi yaklaşık olarak modellenmemiştir.
