@@ -1,0 +1,21 @@
+# Bağımlılıklar
+node_modules
+
+# Derleme çıktıları
+dist
+assets-src
+
+# Ortam değişkenleri ve sırlar
+.env
+.env.*
+*.local
+
+# Araç / editör / işletim sistemi dosyaları
+.vercel
+.agents
+skills-lock.json
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+*.log

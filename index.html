@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#02030a" />
+    <meta
+      name="description"
+      content="SOLARİS — Three.js ile hazırlanmış etkileşimli, sinematik 3B Güneş Sistemi simülasyonu."
+    />
+    <title>SOLARİS · 3B Güneş Sistemi</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='35%25' cy='30%25'%3E%3Cstop offset='0' stop-color='%23fff3c9'/%3E%3Cstop offset='.5' stop-color='%23ffb347'/%3E%3Cstop offset='1' stop-color='%23c24a0e'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='18' fill='url(%23g)'/%3E%3Cellipse cx='32' cy='32' rx='29' ry='10' fill='none' stroke='%237cc7ff' stroke-width='2.5' transform='rotate(-24 32 32)'/%3E%3Ccircle cx='55' cy='21' r='4' fill='%237cc7ff'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="app" class="is-loading">
+      <header class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1 class="brand-title">SOLARİS</h1>
+          <span class="brand-sub">Etkileşimli Güneş Sistemi</span>
+        </div>
+      </header>
+
+      <main id="stage" class="stage" aria-label="Güneş Sistemi sahnesi">
+        <canvas id="scene" aria-label="3B Güneş Sistemi sahnesi"></canvas>
+        <div class="vignette" aria-hidden="true"></div>
+        <div id="labels" class="labels" aria-hidden="true"></div>
+
+        <aside id="info-panel" class="panel info-panel" aria-live="polite" aria-label="Seçili gök cismi bilgileri">
+          <button
+            id="sheet-handle"
+            class="sheet-handle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="info-content"
+            aria-label="Bilgi panelini genişlet"
+          >
+            <span class="grabber" aria-hidden="true"></span>
+            <span class="sheet-hint" id="sheet-hint">Daha fazla</span>
+          </button>
+          <div id="info-content" class="info-content" role="region" aria-label="Bilgi içeriği"></div>
+        </aside>
+      </main>
+
+      <div id="scrim" class="scrim" aria-hidden="true"></div>
+
+      <button
+        id="menu-toggle"
+        class="panel menu-toggle"
+        type="button"
+        aria-label="Gök cisimleri menüsünü aç"
+        aria-expanded="false"
+        aria-controls="sidebar"
+      >
+        <svg class="icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h10" />
+        </svg>
+        <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+        <span class="label-open">Gök Cisimleri</span>
+        <span class="label-close">Kapat</span>
+      </button>
+
+      <aside id="sidebar" class="panel sidebar" aria-label="Gök cisimleri menüsü">
+        <div class="panel-heading">
+          <span class="eyebrow">Gök Cisimleri</span>
+          <span class="pill">9 cisim</span>
+        </div>
+        <nav id="body-list" class="body-list" aria-label="Gezegen ve Güneş seçimi"></nav>
+        <div class="sidebar-foot">
+          <span><kbd>Sürükle</kbd> döndür</span>
+          <span><kbd>Tekerlek</kbd> yakınlaştır</span>
+        </div>
+      </aside>
+
+      <footer id="controlbar" class="panel controlbar" aria-label="Simülasyon kontrolleri">
+        <button id="btn-play" class="ctrl primary" type="button" aria-label="Simülasyonu duraklat" title="Duraklat / Devam et (Boşluk)">
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="7" y="5" width="3.6" height="14" rx="1" fill="currentColor" />
+            <rect x="13.4" y="5" width="3.6" height="14" rx="1" fill="currentColor" />
+          </svg>
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8.2 5.4v13.2L19 12z" fill="currentColor" />
+          </svg>
+        </button>
+
+        <div class="speed-group" role="group" aria-label="Zaman hızı">
+          <button class="speed is-active" type="button" data-speed="1" aria-pressed="true">1×</button>
+          <button class="speed" type="button" data-speed="5" aria-pressed="false">5×</button>
+          <button class="speed" type="button" data-speed="10" aria-pressed="false">10×</button>
+          <button class="speed" type="button" data-speed="50" aria-pressed="false">50×</button>
+          <button class="speed" type="button" data-speed="100" aria-pressed="false">100×</button>
+        </div>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <button id="btn-orbits" class="ctrl toggle is-on" type="button" aria-pressed="true" aria-label="Yörünge çizgilerini göster veya gizle" title="Yörünge çizgileri">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
+            <ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(-24 12 12)" />
+            <ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(36 12 12)" opacity=".55" />
+          </svg>
+          <span class="ctrl-label">Yörüngeler</span>
+        </button>
+
+        <button id="btn-labels" class="ctrl toggle is-on" type="button" aria-pressed="true" aria-label="Gök cismi isimlerini göster veya gizle" title="İsim etiketleri">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 5.5h9.2L20 12l-6.8 6.5H4z" />
+            <circle cx="8.3" cy="12" r="1.4" fill="currentColor" stroke="none" />
+          </svg>
+          <span class="ctrl-label">İsimler</span>
+        </button>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <button id="btn-reset" class="ctrl" type="button" aria-label="Genel görünüme dön" title="Genel görünüm">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="7.2" />
+            <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" />
+            <path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6" />
+          </svg>
+          <span class="ctrl-label">Genel Görünüm</span>
+        </button>
+
+        <span class="time-readout" id="time-readout" title="Simülasyonda geçen süre">0,0 yıl</span>
+        <span class="flex-break" aria-hidden="true"></span>
+      </footer>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <div id="loading" class="loading" aria-live="polite">
+        <div class="loading-inner">
+          <div class="loading-orbit" aria-hidden="true"><span></span></div>
+          <p class="loading-title">SOLARİS</p>
+          <p class="loading-sub">Güneş Sistemi hazırlanıyor</p>
+          <div
+            class="loading-bar"
+            role="progressbar"
+            aria-label="Dokular yükleniyor"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            id="loading-bar"
+          >
+            <span id="loading-fill"></span>
+          </div>
+          <p class="loading-status" id="loading-status">Dokular yükleniyor… %0 · 0 / 17</p>
+        </div>
+      </div>
+
+      <noscript>
+        <div class="noscript">Bu uygulama için JavaScript ve WebGL gerekir. Lütfen JavaScript’i etkinleştirin.</div>
+      </noscript>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

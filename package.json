@@ -1,0 +1,26 @@
+{
+  "name": "solaris-3d-gunes-sistemi",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Three.js ve Vite ile etkileşimli, sinematik 3D Güneş Sistemi simülasyonu",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "textures": "node scripts/fetch-textures.mjs",
+    "test:visual": "node scripts/visual-test.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.6"
+  }
+}
