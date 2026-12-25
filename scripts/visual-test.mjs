@@ -390,40 +390,160 @@ async function desktop() {
 async function mobile(width, height, label, dpr = 2) {
   console.log(`\n— Mobil ${width}×${height} —`);
   const { ctx, page, logs, badRequests } = await open({ width, height }, { dpr, mobile: true });
+
   const base = await page.evaluate(() => {
-    const bar = document.getElementById('controlbar');
-    const sidebar = document.getElementById('sidebar');
+    const sheet = document.getElementById('info-panel');
+    const sr = sheet.getBoundingClientRect();
+    const bar = document.getElementById('controlbar').getBoundingClientRect();
+    const brand = document.querySelector('.brand').getBoundingClientRect();
+    const menu = document.getElementById('menu-toggle').getBoundingClientRect();
+    const cine = document.getElementById('btn-cinematic').getBoundingClientRect();
     const play = document.getElementById('btn-play').getBoundingClientRect();
-    const panelTop = document.getElementById('info-panel').getBoundingClientRect().top;
+    const handle = document.getElementById('sheet-handle').getBoundingClientRect();
     const content = document.getElementById('info-content');
+    const labelEl = document.querySelector('.label');
     return {
       sw: document.documentElement.scrollWidth,
       iw: window.innerWidth,
-      barFit: bar.scrollWidth <= bar.clientWidth + 1,
-      play: { left: play.left, right: play.right, top: play.top, bottom: play.bottom },
-      sidebarInert: sidebar.inert,
-      sidebarHidden: sidebar.getAttribute('aria-hidden'),
-      sheetHandle: getComputedStyle(document.getElementById('sheet-handle')).display !== 'none',
-      sceneRatio: panelTop / window.innerHeight,
+      ih: window.innerHeight,
+      state: sheet.dataset.sheet,
+      sheet: { top: sr.top, bottom: sr.bottom, height: sr.height },
+      bar: { top: bar.top, bottom: bar.bottom, height: bar.height },
+      brand: { height: brand.height, bottom: brand.bottom },
+      menu: { left: menu.left, top: menu.top, width: menu.width, height: menu.height },
+      cine: { right: cine.right, top: cine.top, width: cine.width, height: cine.height },
+      play: { left: play.left, right: play.right, top: play.top, bottom: play.bottom, width: play.width, height: play.height },
+      handle: { top: handle.top, bottom: handle.bottom, height: handle.height },
+      closeHidden: document.getElementById('sheet-close').hidden,
+      brandSub: getComputedStyle(document.querySelector('.brand-sub')).display,
+      menuLabel: getComputedStyle(document.querySelector('.menu-toggle .label-open')).display,
+      contentDisplay: getComputedStyle(content).display,
+      title: document.getElementById('sheet-title').textContent,
       regionRole: content.getAttribute('role'),
       regionLabel: content.getAttribute('aria-label'),
+      visibleLabels: document.querySelectorAll('.label:not(.is-hidden)').length,
+      labelFont: parseFloat(getComputedStyle(labelEl).fontSize),
+      sceneRatio: sr.top / window.innerHeight,
+      sidebarInert: document.getElementById('sidebar').inert,
+      sidebarHidden: document.getElementById('sidebar').getAttribute('aria-hidden'),
     };
   });
+
   check(`${label}: yatay taşma yok`, base.sw <= base.iw, `${base.sw}/${base.iw}`);
-  check(`${label}: kontrol çubuğu sığıyor`, base.barFit);
-  check(`${label}: oynat düğmesi görünür alanda`, base.play.left >= 0 && base.play.right <= width && base.play.top >= 0 && base.play.bottom <= height, JSON.stringify(base.play));
+  check(`${label}: 3D sahne baskın (>= %80)`, base.sceneRatio >= 0.8, `oran=${(base.sceneRatio * 100).toFixed(1)}%`);
+  check(
+    `${label}: alt sayfa minimumda, içerik gizli, kapatma gizli`,
+    base.state === 'min' && Math.abs(base.sheet.height - 56) < 1.5 && base.contentDisplay === 'none' && base.closeHidden === true,
+    JSON.stringify({ h: base.sheet.height, state: base.state, display: base.contentDisplay }),
+  );
+  check(`${label}: başlık kompakt, alt başlık gizli`, base.brandSub === 'none' && base.brand.height <= 26 && base.title === 'Güneş Sistemi');
+  check(
+    `${label}: sağ üst ikon butonları 44px`,
+    base.menu.width >= 44 && base.menu.height >= 44 && base.menuLabel === 'none' && base.cine.width >= 44 && base.cine.height >= 44 && base.cine.right <= width,
+    JSON.stringify({ menu: base.menu, cine: base.cine }),
+  );
+  check(`${label}: tek satırlık kontrol çubuğu`, base.bar.height <= 46 && base.bar.bottom <= base.ih - 4, JSON.stringify(base.bar));
+  check(
+    `${label}: oynat düğmesi 44px ve görünür`,
+    base.play.width >= 44 && base.play.height >= 44 && base.play.left >= 0 && base.play.right <= width && base.play.bottom <= base.ih,
+    JSON.stringify(base.play),
+  );
+  check(`${label}: etiketler küçültülmüş ve görünür`, base.labelFont <= 10.5 && base.visibleLabels >= 4, `font=${base.labelFont} görünen=${base.visibleLabels}`);
+  check(`${label}: bilgi içeriği adlandırılmış region`, base.regionRole === 'region' && base.regionLabel === 'Bilgi içeriği');
   check(`${label}: kapalı menü inert + aria-hidden`, base.sidebarInert === true && base.sidebarHidden === 'true');
-  check(`${label}: bilgi paneli tutamağı görünür`, base.sheetHandle === true);
-  check(`${label}: daraltılmış sahne alanı >= %45`, base.sceneRatio >= 0.45, `oran=${(base.sceneRatio * 100).toFixed(1)}%`);
-  check(`${label}: bilgi içeriği bölgesi adlandırılmış`, base.regionRole === 'region' && base.regionLabel === 'Bilgi içeriği', JSON.stringify({ role: base.regionRole, label: base.regionLabel }));
   await page.screenshot({ path: `${OUT}/mobile-${width}x${height}-overview.png` });
 
-  // Oynat/duraklat gerçekten tıklanabilir
+  // Genel görünümde orta kademe: 3 satır açıklama + ilk iki özet istatistik
+  await page.click('#sheet-handle');
+  await page.waitForTimeout(450);
+  const ovHalf = await page.evaluate(() => {
+    const panel = document.getElementById('info-panel');
+    const grid = document.querySelector('.stats-overview');
+    const fact = document.querySelector('.fact');
+    const visibleStats = [...grid.querySelectorAll('.stat')].filter((el) => getComputedStyle(el).display !== 'none').length;
+    return {
+      state: panel.dataset.sheet,
+      h: panel.getBoundingClientRect().height,
+      statsDisplay: getComputedStyle(grid).display,
+      visibleStats,
+      factDisplay: fact ? getComputedStyle(fact).display : 'none',
+    };
+  });
+  check(
+    `${label}: genel görünüm orta kademesi özet istatistik gösterir`,
+    ovHalf.state === 'half' && ovHalf.statsDisplay !== 'none' && ovHalf.visibleStats === 2 && ovHalf.factDisplay === 'none' && ovHalf.h < 280,
+    JSON.stringify(ovHalf),
+  );
+  await page.screenshot({ path: `${OUT}/mobile-${width}x${height}-overview-half.png` });
+  await page.click('#sheet-close');
+  await page.waitForTimeout(420);
+
+  // Oynat/duraklat
   await page.click('#btn-play');
   check(`${label}: oynat/duraklat tıklanabilir`, await page.evaluate(() => window.__solaris.getState().isPlaying === false));
   await page.click('#btn-play');
 
-  // Menü aç/kapa: odak, Escape, scrim
+  // Hız açılır menüsü
+  await page.click('#btn-speed');
+  await page.waitForTimeout(280);
+  const speedOpen = await page.evaluate(() => ({
+    open: document.getElementById('controlbar').classList.contains('speed-open'),
+    expanded: document.getElementById('btn-speed').getAttribute('aria-expanded'),
+    visible: getComputedStyle(document.getElementById('speed-group')).visibility === 'visible',
+    rect: document.getElementById('speed-group').getBoundingClientRect().toJSON(),
+    sheetTop: document.getElementById('info-panel').getBoundingClientRect().top,
+  }));
+  check(
+    `${label}: hız menüsü açılır ve daraltılmış sayfanın üstünde durur`,
+    speedOpen.open && speedOpen.expanded === 'true' && speedOpen.visible && speedOpen.rect.bottom <= speedOpen.sheetTop + 1,
+    JSON.stringify(speedOpen),
+  );
+  await page.screenshot({ path: `${OUT}/mobile-${width}x${height}-speed.png` });
+  await page.click('.speed[data-speed="50"]');
+  await page.waitForTimeout(220);
+  const speedApplied = await page.evaluate(() => ({
+    speed: window.__solaris.getState().timeScale,
+    label: document.getElementById('speed-label').textContent,
+    open: document.getElementById('controlbar').classList.contains('speed-open'),
+  }));
+  check(`${label}: hız seçimi uygulanır ve menü kapanır`, speedApplied.speed === 50 && speedApplied.label === '50×' && speedApplied.open === false, JSON.stringify(speedApplied));
+  await page.evaluate(() => window.__solaris.setSpeed(1));
+
+  // Ayarlar açılır menüsü (yörüngeler / isimler)
+  await page.click('#btn-settings');
+  await page.waitForTimeout(280);
+  await page.screenshot({ path: `${OUT}/mobile-${width}x${height}-settings.png` });
+  const settingsOpen = await page.evaluate(() => ({
+    open: document.getElementById('controlbar').classList.contains('settings-open'),
+    visible: getComputedStyle(document.getElementById('mobile-settings')).visibility === 'visible',
+  }));
+  check(`${label}: ayarlar menüsü açılır`, settingsOpen.open && settingsOpen.visible, JSON.stringify(settingsOpen));
+  await page.click('#m-btn-orbits');
+  await page.click('#m-btn-labels');
+  await page.waitForTimeout(200);
+  const toggles = await page.evaluate(() => ({
+    orbits: window.__solaris.getState().showOrbits,
+    labels: window.__solaris.getState().showLabels,
+    orbitVisible: window.__solaris.solar.orbitLines.some((l) => l.visible),
+    visibleLabels: document.querySelectorAll('.label:not(.is-hidden)').length,
+    orbitAria: document.getElementById('m-btn-orbits').getAttribute('aria-pressed'),
+    labelAria: document.getElementById('m-btn-labels').getAttribute('aria-pressed'),
+  }));
+  check(
+    `${label}: ikincil ayarlar çalışır`,
+    toggles.orbits === false && toggles.labels === false && toggles.orbitVisible === false && toggles.visibleLabels === 0 && toggles.orbitAria === 'false' && toggles.labelAria === 'false',
+    JSON.stringify(toggles),
+  );
+  await page.click('#m-btn-orbits');
+  await page.click('#m-btn-labels');
+  await page.mouse.click(4, Math.round(height * 0.6));
+  await page.waitForTimeout(220);
+  check(`${label}: dışarı tıklama ayarlar menüsünü kapatır`, await page.evaluate(() => !document.getElementById('controlbar').classList.contains('settings-open')));
+  // dışarı tıklama bir gezegen seçmiş olabilir; genel görünüme dön
+  await page.click('#btn-reset');
+  await waitFree(page);
+
+  // Gök cisimleri menüsü aç/kapa
   await page.click('#menu-toggle');
   await page.waitForTimeout(350);
   const opened = await page.evaluate(() => ({
@@ -433,7 +553,7 @@ async function mobile(width, height, label, dpr = 2) {
     inert: document.getElementById('sidebar').inert,
     focusInSidebar: document.getElementById('sidebar').contains(document.activeElement),
   }));
-  check(`${label}: menü açılır, odak içeride`, opened.open && opened.expanded === 'true' && opened.scrim && opened.inert === false && opened.focusInSidebar, JSON.stringify(opened));
+  check(`${label}: gök cisimleri menüsü açılır, odak içeride`, opened.open && opened.expanded === 'true' && opened.scrim && opened.inert === false && opened.focusInSidebar, JSON.stringify(opened));
   await page.screenshot({ path: `${OUT}/mobile-${width}x${height}-menu.png` });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(250);
@@ -444,14 +564,7 @@ async function mobile(width, height, label, dpr = 2) {
   }));
   check(`${label}: Escape menüyü kapatır ve odağı geri verir`, !closed.open && closed.inert && closed.focusOnToggle, JSON.stringify(closed));
 
-  // Dışarı tıklama (scrim) menüyü kapatır
-  await page.click('#menu-toggle');
-  await page.waitForTimeout(300);
-  await page.mouse.click(width - 12, Math.round(height * 0.5));
-  await page.waitForTimeout(300);
-  check(`${label}: scrim'e tıklamak menüyü kapatır`, await page.evaluate(() => !document.getElementById('sidebar').classList.contains('is-open')));
-
-  // Satürn seçimi
+  // Satürn seçimi: sayfa otomatik açılmaz (min kalır)
   await page.click('#menu-toggle');
   await page.waitForTimeout(300);
   await page.click('#body-list button[data-id="saturn"]');
@@ -467,105 +580,278 @@ async function mobile(width, height, label, dpr = 2) {
     const c = p.clone();
     c.project(cam);
     const cx = (c.x * 0.5 + 0.5) * window.innerWidth;
+    const cy = (-c.y * 0.5 + 0.5) * window.innerHeight;
+    const sheet = document.getElementById('info-panel');
+    const sr = sheet.getBoundingClientRect();
     const label = document.querySelector('.label[data-id="saturn"]');
     const lr = label.getBoundingClientRect();
     const brand = document.querySelector('.brand').getBoundingClientRect();
     const menu = document.getElementById('menu-toggle').getBoundingClientRect();
     const fact = document.querySelector('.fact');
     return {
-      title: document.querySelector('.info-title')?.textContent,
+      title: document.getElementById('sheet-title').textContent,
+      state: sheet.dataset.sheet,
+      sheetH: sr.height,
       menuOpen: document.getElementById('sidebar').classList.contains('is-open'),
       cx,
+      cy,
       rpx,
       label: { left: lr.left, top: lr.top, right: lr.right, bottom: lr.bottom },
       brand: { left: brand.left, top: brand.top, right: brand.right, bottom: brand.bottom },
       menu: { left: menu.left, top: menu.top, right: menu.right, bottom: menu.bottom },
       factDisplay: fact ? getComputedStyle(fact).display : 'none',
-      factHeight: fact ? fact.getBoundingClientRect().height : 0,
       w: window.innerWidth,
       h: window.innerHeight,
+      contentDisplay: getComputedStyle(document.getElementById('info-content')).display,
+      closeHidden: document.getElementById('sheet-close').hidden,
+      labels: [...document.querySelectorAll('.label:not(.is-hidden)')].map((el) => el.dataset.id),
     };
   });
-  check(`${label}: Satürn seçimi ve panel`, sel.title === 'Satürn' && !sel.menuOpen);
-  check(`${label}: Satürn halkaları yatayda kadraja sığıyor`, sel.cx - sel.rpx >= -2 && sel.cx + sel.rpx <= sel.w + 2, `cx=${sel.cx.toFixed(1)} r=${sel.rpx.toFixed(1)} w=${sel.w}`);
+  check(
+    `${label}: seçim sonrası sayfa minimumda kalır`,
+    sel.title === 'Satürn' && sel.state === 'min' && sel.sheetH <= 57.5 && sel.contentDisplay === 'none' && sel.closeHidden === true && !sel.menuOpen,
+    JSON.stringify({ title: sel.title, state: sel.state, h: sel.sheetH }),
+  );
+  check(`${label}: mobilde yalnızca seçili gezegen etiketi görünür (uydu etiketi yok)`, sel.labels.length === 1 && sel.labels[0] === 'saturn', JSON.stringify(sel.labels));
+  check(
+    `${label}: Satürn halkaları kadraja sığıyor`,
+    sel.cx - sel.rpx >= -2 && sel.cx + sel.rpx <= sel.w + 2 && sel.cy - sel.rpx >= -2 && sel.cy + sel.rpx <= sel.h + 2,
+    `cx=${sel.cx.toFixed(1)} cy=${sel.cy.toFixed(1)} r=${sel.rpx.toFixed(1)}`,
+  );
   const labelInView = sel.label.left >= 0 && sel.label.right <= sel.w && sel.label.top >= 0 && sel.label.bottom <= sel.h;
-  const labelHitsBrand = overlap(sel.label, sel.brand) || overlap(sel.label, sel.menu);
-  check(`${label}: seçili etiket görünür alanda ve markayla çakışmıyor`, labelInView && !labelHitsBrand, JSON.stringify({ label: sel.label, brand: sel.brand, menu: sel.menu }));
-  check(`${label}: "Biliyor muydunuz?" bölümü DOM'da ve gizli değil`, sel.factDisplay !== 'none' && sel.factHeight > 0);
+  const labelHits = overlap(sel.label, sel.brand) || overlap(sel.label, sel.menu);
+  check(`${label}: seçili etiket görünür alanda, markayla çakışmıyor`, labelInView && !labelHits, JSON.stringify(sel.label));
   await page.screenshot({ path: `${OUT}/mobile-${width}x${height}-saturn.png` });
 
-  // Alt sayfayı genişlet ve fakt bölümünü kaydırarak gör
+  // Alt sayfa: tutamaçla orta → geniş; kapatma ile min
   await page.click('#sheet-handle');
-  await page.waitForTimeout(550);
-  const expanded = await page.evaluate(async () => {
-    const panel = document.getElementById('info-panel');
+  await page.waitForTimeout(450);
+  const half = await page.evaluate(() => {
+    const sheet = document.getElementById('info-panel');
+    const stats = document.querySelector('.stats-grid');
+    const fact = document.querySelector('.fact');
+    const desc = document.querySelector('.info-desc');
+    const close = document.getElementById('sheet-close');
+    return {
+      state: sheet.dataset.sheet,
+      height: sheet.getBoundingClientRect().height,
+      statsDisplay: getComputedStyle(stats).display,
+      factDisplay: getComputedStyle(fact).display,
+      descDisplay: getComputedStyle(desc).display,
+      closeHidden: close.hidden,
+      expanded: document.getElementById('sheet-handle').getAttribute('aria-expanded'),
+    };
+  });
+  check(
+    `${label}: orta kademe açılır; istatistik/fakt gizli, boşluk bırakmaz`,
+    half.state === 'half' && half.height > 140 && half.height < 260 && half.statsDisplay === 'none' && half.factDisplay === 'none' && half.descDisplay !== 'none' && half.closeHidden === false && half.expanded === 'true',
+    JSON.stringify(half),
+  );
+  await page.screenshot({ path: `${OUT}/mobile-${width}x${height}-saturn-half.png` });
+
+  await page.click('#sheet-handle');
+  await page.waitForTimeout(450);
+  const full = await page.evaluate(async () => {
+    const sheet = document.getElementById('info-panel');
     const content = document.getElementById('info-content');
     const fact = document.querySelector('.fact');
+    const stats = document.querySelector('.stats-grid');
+    const pr = sheet.getBoundingClientRect();
+    const topBefore = pr.top;
     content.scrollTop = content.scrollHeight;
     await new Promise((r) => setTimeout(r, 120));
     const fr = fact.getBoundingClientRect();
-    const pr = panel.getBoundingClientRect();
-    const handle = document.getElementById('sheet-handle');
-    const hr = handle.getBoundingClientRect();
-    const menu = document.getElementById('menu-toggle').getBoundingClientRect();
-    const hit = document.elementFromPoint(hr.left + 6, hr.top + hr.height / 2);
     return {
-      expandedClass: panel.classList.contains('is-expanded'),
-      aria: handle.getAttribute('aria-expanded'),
-      hint: handle.textContent.trim(),
+      state: sheet.dataset.sheet,
+      height: pr.height,
+      top: topBefore,
+      statsDisplay: getComputedStyle(stats).display,
+      factDisplay: getComputedStyle(fact).display,
+      factHeight: fr.height,
       factVisibleInPanel: fr.top < pr.bottom && fr.bottom > pr.top && fr.height > 0,
       scrollable: content.scrollHeight > content.clientHeight,
-      sheetTop: pr.top,
-      menuBottom: menu.bottom,
-      handleHit: hit === handle || handle.contains(hit),
       labelsVisible: document.querySelectorAll('.label:not(.is-hidden)').length,
+      closeHidden: document.getElementById('sheet-close').hidden,
+      headerH: document.querySelector('.sheet-header').getBoundingClientRect().height,
+      contentScrollH: content.scrollHeight,
     };
   });
-  check(`${label}: alt sayfa genişler, fakt görünür`, expanded.expandedClass && expanded.aria === 'true' && expanded.factVisibleInPanel && expanded.scrollable, JSON.stringify(expanded));
-  check(`${label}: genişletilmiş sayfa menü düğmesiyle çakışmıyor`, expanded.sheetTop >= expanded.menuBottom - 1, `sheetTop=${expanded.sheetTop.toFixed(1)} menuBottom=${expanded.menuBottom.toFixed(1)}`);
-  check(`${label}: tutamaç her yerinden tıklanabilir`, expanded.handleHit === true);
-  check(`${label}: genişletilmiş sayfada etiketler gizli`, expanded.labelsVisible === 0, `görünen=${expanded.labelsVisible}`);
-  await page.screenshot({ path: `${OUT}/mobile-${width}x${height}-saturn-expanded.png` });
+  check(
+    `${label}: geniş kademe tüm bilgileri gösterir`,
+    full.state === 'full' && full.height > 260 && full.statsDisplay !== 'none' && full.factDisplay !== 'none' && full.factVisibleInPanel && full.closeHidden === false,
+    JSON.stringify({ state: full.state, h: full.height, factVisible: full.factVisibleInPanel }),
+  );
+  check(
+    `${label}: geniş kademe içerik kadar yüksek (boş alan bırakmaz)`,
+    full.scrollable || full.height <= full.headerH + full.contentScrollH + 14,
+    JSON.stringify({ h: full.height, natural: full.headerH + full.contentScrollH, scrollable: full.scrollable }),
+  );
+  check(`${label}: geniş sayfa marka/menü altına taşmaz`, full.top >= Math.max(sel.brand.bottom, sel.menu.bottom) + 4, `top=${full.top.toFixed(1)}`);
+  check(`${label}: geniş sayfada etiketler gizlenir`, full.labelsVisible === 0, `görünen=${full.labelsVisible}`);
+  await page.screenshot({ path: `${OUT}/mobile-${width}x${height}-saturn-full.png` });
+
+  // Kapatma butonu → min
+  await page.click('#sheet-close');
+  await page.waitForTimeout(450);
+  check(
+    `${label}: kapatma butonu sayfayı küçültür`,
+    await page.evaluate(() => document.getElementById('info-panel').dataset.sheet === 'min' && Math.abs(document.getElementById('info-panel').getBoundingClientRect().height - 56) < 1.5),
+  );
+
+  // Sürükleme: başlıktan yukarı çekince açılır, aşağı çekince kapanır
+  const hdr = await page.locator('#sheet-header').boundingBox();
+  const hx = hdr.x + hdr.width / 2;
+  const hy = hdr.y + hdr.height / 2;
+  await page.mouse.move(hx, hy);
+  await page.mouse.down();
+  await page.mouse.move(hx, hy - 40, { steps: 4 });
+  await page.mouse.move(hx, hy - 170, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(450);
+  const afterUp = await page.evaluate(() => ({ state: document.getElementById('info-panel').dataset.sheet, h: document.getElementById('info-panel').getBoundingClientRect().height }));
+  check(`${label}: yukarı sürükleme sayfayı açar`, afterUp.state === 'half' || afterUp.state === 'full', JSON.stringify(afterUp));
+
+  const hdr2 = await page.locator('#sheet-header').boundingBox();
+  const hx2 = hdr2.x + hdr2.width / 2;
+  const hy2 = hdr2.y + hdr2.height / 2;
+  await page.mouse.move(hx2, hy2);
+  await page.mouse.down();
+  await page.mouse.move(hx2, hy2 + 120, { steps: 6 });
+  await page.mouse.move(hx2, Math.min(height - 20, hy2 + 520), { steps: 10 });
+  await page.mouse.up();
+  await page.waitForTimeout(450);
+  const afterDown = await page.evaluate(() => ({ state: document.getElementById('info-panel').dataset.sheet, h: document.getElementById('info-panel').getBoundingClientRect().height }));
+  check(`${label}: aşağı sürükleme sayfayı küçültür`, afterDown.state === 'min', JSON.stringify(afterDown));
+
+  // Sinematik mod
+  await page.click('#btn-cinematic');
+  await page.waitForTimeout(600);
+  const cine = await page.evaluate(() => {
+    const vis = (sel) => {
+      const el = document.querySelector(sel);
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0;
+    };
+    const exit = document.getElementById('btn-exit-cinematic').getBoundingClientRect();
+    return {
+      cls: document.getElementById('app').classList.contains('is-cinematic'),
+      brand: vis('.brand'),
+      sheet: vis('#info-panel'),
+      bar: vis('#controlbar'),
+      menu: vis('#menu-toggle'),
+      cine: vis('#btn-cinematic'),
+      exitVisible: vis('#btn-exit-cinematic'),
+      exit: { left: exit.left, top: exit.top, width: exit.width, height: exit.height },
+    };
+  });
+  check(
+    `${label}: sinematik mod tüm arayüzü gizler, çıkış butonu kalır`,
+    cine.cls && !cine.brand && !cine.sheet && !cine.bar && !cine.menu && !cine.cine && cine.exitVisible && cine.exit.width >= 44 && cine.exit.height >= 44,
+    JSON.stringify(cine),
+  );
+  await page.screenshot({ path: `${OUT}/mobile-${width}x${height}-cinematic.png` });
+  await page.click('#btn-exit-cinematic');
+  await page.waitForTimeout(500);
+  const afterCine = await page.evaluate(() => ({
+    cls: document.getElementById('app').classList.contains('is-cinematic'),
+    sheetVisible: getComputedStyle(document.getElementById('info-panel')).display !== 'none',
+    barVisible: getComputedStyle(document.getElementById('controlbar')).display !== 'none',
+  }));
+  check(`${label}: sinematik moddan çıkış arayüzü geri getirir`, !afterCine.cls && afterCine.sheetVisible && afterCine.barVisible, JSON.stringify(afterCine));
 
   // Sıfırla
   await page.click('#btn-reset');
   await waitFree(page);
-  check(`${label}: sıfırlama çalışır`, await page.evaluate(() => window.__solaris.getState().selectedId === null));
+  check(
+    `${label}: sıfırlama çalışır`,
+    await page.evaluate(() => window.__solaris.getState().selectedId === null && document.getElementById('sheet-title').textContent === 'Güneş Sistemi'),
+  );
 
   check(`${label}: konsol temiz`, logs.length === 0, logs.join(' | '));
   check(`${label}: başarısız ağ isteği yok`, badRequests.length === 0, badRequests.join(' | '));
   await ctx.close();
 }
 
-async function landscape() {
-  console.log('\n— Yatay mobil 844×390 —');
-  const { ctx, page, logs, badRequests } = await open({ width: 844, height: 390 }, { dpr: 2, mobile: true });
+async function landscape(width, height, label) {
+  console.log(`\n— Yatay mobil ${label} —`);
+  const { ctx, page, logs, badRequests } = await open({ width, height }, { dpr: 2, mobile: true });
   const st = await page.evaluate(() => {
-    const panel = document.getElementById('info-panel').getBoundingClientRect();
-    const bar = document.getElementById('controlbar');
+    const sheet = document.getElementById('info-panel').getBoundingClientRect();
+    const bar = document.getElementById('controlbar').getBoundingClientRect();
     return {
       sw: document.documentElement.scrollWidth,
       iw: window.innerWidth,
-      panelTop: panel.top,
-      h: window.innerHeight,
-      barFit: bar.scrollWidth <= bar.clientWidth + 1,
-      barBottom: bar.getBoundingClientRect().bottom,
+      ih: window.innerHeight,
+      sheet: { top: sheet.top, left: sheet.left, right: sheet.right, bottom: sheet.bottom, height: sheet.height },
+      bar: { top: bar.top, left: bar.left, right: bar.right, bottom: bar.bottom, height: bar.height },
+      ratio: sheet.top / window.innerHeight,
     };
   });
-  check('Yatay mobil: taşma yok, çubuk sığıyor', st.sw <= st.iw && st.barFit && st.barBottom <= st.h, JSON.stringify(st));
-  check('Yatay mobil: sahne alanı en az %45', st.panelTop / st.h >= 0.45, `oran=${(st.panelTop / st.h).toFixed(3)}`);
-  await page.screenshot({ path: `${OUT}/mobile-landscape-overview.png` });
-  check('Yatay mobil konsol temiz', logs.length === 0, logs.join(' | '));
-  check('Yatay mobil başarısız ağ isteği yok', badRequests.length === 0, badRequests.join(' | '));
+  check(`${label}: taşma yok`, st.sw <= st.iw, `${st.sw}/${st.iw}`);
+  check(`${label}: sahne alanı >= %80`, st.ratio >= 0.8, `oran=${(st.ratio * 100).toFixed(1)}%`);
+  check(
+    `${label}: sayfa ve kontrol çubuğu aynı satırda, çakışmıyor`,
+    st.sheet.right <= st.bar.left - 4 && Math.abs(st.sheet.bottom - st.bar.bottom) < 2 && st.bar.right <= st.iw,
+    JSON.stringify({ sheet: st.sheet, bar: st.bar }),
+  );
+  await page.screenshot({ path: `${OUT}/mobile-landscape-${width}x${height}-overview.png` });
+
+  // Çekmece: iki sütun, 9 cismin tamamı kaydırmadan görünür
+  await page.click('#menu-toggle');
+  await page.waitForTimeout(340);
+  const drawer = await page.evaluate(() => {
+    const list = document.getElementById('body-list');
+    const items = [...list.querySelectorAll('.body-item')];
+    const last = items[items.length - 1].getBoundingClientRect();
+    const heading = document.querySelector('#sidebar .panel-heading');
+    return {
+      count: items.length,
+      scrollNeeded: list.scrollHeight > list.clientHeight + 1,
+      lastVisible: last.bottom <= window.innerHeight && last.bottom > 0,
+      cols: getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length,
+      headingDisplay: heading ? getComputedStyle(heading).display : 'none',
+    };
+  });
+  check(`${label}: çekmece iki sütun ve 9 cismin tamamı görünür`, drawer.count === 9 && drawer.cols === 2 && !drawer.scrollNeeded && drawer.lastVisible && drawer.headingDisplay === 'none', JSON.stringify(drawer));
+  await page.screenshot({ path: `${OUT}/mobile-landscape-${width}x${height}-menu.png` });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(260);
+
+  // Satürn seçimi + alt sayfa: yatayda orta kademe atlanır (min ↔ full)
+  await page.click('#menu-toggle');
+  await page.waitForTimeout(300);
+  await page.click('#body-list button[data-id="saturn"]');
+  await waitFollow(page);
+  const sel = await page.evaluate(() => ({ state: document.getElementById('info-panel').dataset.sheet, h: document.getElementById('info-panel').getBoundingClientRect().height }));
+  check(`${label}: seçim sonrası sayfa min kalır`, sel.state === 'min' && sel.h <= 57.5, JSON.stringify(sel));
+  await page.click('#sheet-handle');
+  await page.waitForTimeout(500);
+  const fullState = await page.evaluate(() => {
+    const panel = document.getElementById('info-panel');
+    const r = panel.getBoundingClientRect();
+    return { state: panel.dataset.sheet, h: r.height, top: r.top, factDisplay: getComputedStyle(document.querySelector('.fact')).display };
+  });
+  check(`${label}: yatayda orta kademe atlanır (min → full)`, fullState.state === 'full' && fullState.h > 200 && fullState.factDisplay !== 'none', JSON.stringify(fullState));
+  await page.screenshot({ path: `${OUT}/mobile-landscape-${width}x${height}-saturn-full.png` });
+  await page.click('#sheet-close');
+  await page.waitForTimeout(460);
+  check(`${label}: kapatma sayfayı min'e döndürür`, await page.evaluate(() => document.getElementById('info-panel').dataset.sheet === 'min' && Math.abs(document.getElementById('info-panel').getBoundingClientRect().height - 56) < 1.5));
+
+  check(`${label}: konsol temiz`, logs.length === 0, logs.join(' | '));
+  check(`${label}: başarısız ağ isteği yok`, badRequests.length === 0, badRequests.join(' | '));
   await ctx.close();
 }
 
 try {
   await desktop();
   await mobile(390, 844, '390×844');
-  await mobile(360, 740, '360×740');
+  await mobile(360, 800, '360×800');
+  await mobile(430, 932, '430×932');
+  await mobile(768, 1024, '768×1024');
   await mobile(320, 568, '320×568');
-  await landscape();
+  await landscape(844, 390, '844×390');
+  await landscape(740, 360, '740×360');
 } catch (err) {
   failed += 1;
   console.error('Test çalıştırma hatası:', err);

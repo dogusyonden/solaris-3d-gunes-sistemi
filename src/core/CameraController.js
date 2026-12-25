@@ -45,6 +45,7 @@ export class CameraController {
     this.hasUserMoved = false;
     this._lastFollowPos = new THREE.Vector3();
     this._followBaseDist = 0;
+    this.cinematic = false;
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     this.overview = {
@@ -61,6 +62,11 @@ export class CameraController {
    * Açık panellere göre sahnenin kullanabileceği boş alanı hesaplar.
    * CSS'teki kompakt düzen ölçüleriyle (alt bilgi paneli + kontrol çubuğu) uyumludur.
    */
+  getSafeInset(varName) {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(varName);
+    return parseFloat(value) || 0;
+  }
+
   getLayout() {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -76,14 +82,18 @@ export class CameraController {
 
     if (compact) {
       availW = w;
-      // CSS ile uyumlu: kontrol çubuğu 479px altında iki satır (130px), üstünde tek satır (84px);
-      // kısa ekranlarda (<=560px yükseklik) bilgi paneli 24vh'e küçülür.
-      const barH = w <= 479 ? 130 : 84;
-      const sheetFrac = h <= 560 ? 0.24 : w <= 479 && h <= 620 ? 0.3 : 0.34;
-      const sheetH = Math.min(h * sheetFrac, 330);
-      const bottomUI = barH + sheetH + 12;
-      availH = Math.max(h * 0.3, h - bottomUI);
-      offsetY = Math.round(Math.max(0, h / 2 - availH / 2));
+      if (this.cinematic) {
+        // Sinematik modda tüm ekran sahneye ayrılır
+        availH = h;
+      } else {
+        // CSS ile uyumlu: dikey düzende altta daraltılmış alt sayfa (56px) + kontrol çubuğu (44px)
+        // ve boşluklar; yatay düzende (>=640px genişlik) alt sayfa ve çubuk aynı satırdadır.
+        const safeBottom = this.getSafeInset('--safe-bottom');
+        const landscape = w > h && w >= 640;
+        const bottomBlock = (landscape ? 72 : 112) + safeBottom;
+        availH = Math.max(h * 0.35, h - bottomBlock);
+        offsetY = Math.round(bottomBlock / 2);
+      }
     } else {
       availW = Math.max(360, w - 300 - 380);
       availH = Math.max(300, h - 110);
@@ -114,9 +124,20 @@ export class CameraController {
       this.camera.clearViewOffset();
     }
 
-    // En dış yörünge (Neptün) boş alana payla birlikte sığacak uzaklık
-    const R = OUTER_ORBIT_RADIUS * 1.08;
-    const dist = THREE.MathUtils.clamp((h * R) / (tanHalf * Math.min(availW, availH)), 150, 300);
+    // Genel görünüm uzaklığı: masaüstünde paneller arası boş alana, kompakt düzende
+    // yörünge elipsinin (yatay + dikey) görünür alana sığmasına göre hesaplanır.
+    let dist;
+    if (layout.compact) {
+      const R = OUTER_ORBIT_RADIUS * 1.05;
+      const pxLimitW = (availW * 0.48) / R;
+      // Yörünge elipsinin dikey yarıçapı ~0.46R kadardır
+      const pxLimitH = (availH * 0.46) / (R * 0.46);
+      const pxLimit = Math.max(0.4, Math.min(pxLimitW, pxLimitH));
+      dist = THREE.MathUtils.clamp(h / 2 / (tanHalf * pxLimit), 90, 420);
+    } else {
+      const R = OUTER_ORBIT_RADIUS * 1.08;
+      dist = THREE.MathUtils.clamp((h * R) / (tanHalf * Math.min(availW, availH)), 150, 300);
+    }
     this.overview.position.set(0, 0.42 * dist, 0.9 * dist);
     this.overview.target.set(0, 0, 2);
 
@@ -162,6 +183,13 @@ export class CameraController {
     const targetPx = Math.max(60, targetFraction * minAvail);
     const dist = (fitRadius * layout.h) / (layout.tanHalf * targetPx);
     return Math.max(dist, body.radius * 1.7 + 0.4);
+  }
+
+  /** Mobil sinematik mod: tüm ekranı sahneye ayırır / çıkışta düzeni geri yükler. */
+  setCinematic(active) {
+    if (this.cinematic === active) return;
+    this.cinematic = active;
+    this.setViewport(window.innerWidth / window.innerHeight, this.mode === 'free' && !this.hasUserMoved);
   }
 
   /** Bir gök cismine sinematik yaklaşma. */

@@ -21,7 +21,7 @@ Three.js ve Vite ile geliştirilmiş, sinematik ve etkileşimli bir 3B Güneş S
 - **Uzay ortamı:** Samanyolu gökküresi, 12.000 (mobilde 6.500) prosedürel yıldız, hafif nebula bulutları ve uzak galaksiler.
 - **Etkileşim:** Fare/dokunmayla 360° kamera döndürme, yakınlaştırma, bir gök cismine tıklayınca yumuşak sinematik yaklaşma, hareket ederken takip ve her gezegen için ayrı bilimsel bilgi paneli. Geçiş animasyonu sırasında kamera girdisi yok sayılır; böylece geçiş yarıda kesilip yanlış mesafede kilitlenmez.
 - **Kontroller:** Oynat/duraklat, 1× / 5× / 10× / 50× / 100× zaman hızı, yörünge çizgileri, isim etiketleri, genel görünüme dönüş ve geçen süre göstergesi.
-- **Duyarlı arayüz:** Masaüstünde sol menü + sağ bilgi paneli; tablet/mobilde karartma katmanlı modal çekmece menü + genişletilebilir alt bilgi sayfası ("Daha fazla / Daha az"). Tüm arayüz Türkçedir.
+- **Duyarlı arayüz:** Masaüstünde sol menü + sağ bilgi paneli + tam kontrol çubuğu (değişmedi). Tablet/mobilde tam ekran görselleştirme odaklı yeni arayüz: küçük marka, iki ikon buton, sürüklenebilir 3 kademeli alt sayfa ve tek satırlık yüzen kontrol çubuğu; hız ve görünüm ayarları açılır menülerde; sinematik mod. Tüm arayüz Türkçedir.
 
 ## Kurulum ve Çalıştırma
 
@@ -66,22 +66,37 @@ Bu betik kaynak dosyaları `assets-src/` altında önbelleğe alır (indirmeler 
 | Sağ tuşla sürükle | Görünümü kaydırır |
 | Gezegene, Güneş'e veya sol menüdeki satıra tıkla | Kamerayı yumuşakça odaklar, bilgi panelini açar |
 | `Boşluk` (odak bir düğmede değilken) | Simülasyonu duraklatır / devam ettirir; basılı tutmak tekrar tetiklemez |
-| `Esc` | Açık mobil menüyü kapatır ve odağı menü düğmesine geri verir |
+| `Esc` | Açık mobil menüyü / açılır menüyü / sinematik modu kapatır; odağı açan düğmeye geri verir |
 | Alt çubuktaki oynat/duraklat | Yörünge, dönüş ve uydu hareketlerini durdurur / başlatır |
-| 1× · 5× · 10× · 50× · 100× | Zaman hızını değiştirir (gezegen dönüşleri, yörüngeler, uydular ve bulutlar dahil) |
-| Yörüngeler | Gezegen yörünge çizgilerini gösterir / gizler |
-| İsimler | Gezegen ve uydu etiketlerini gösterir / gizler |
+| 1× · 5× · 10× · 50× · 100× (masaüstü) | Zaman hızını değiştirir (gezegen dönüşleri, yörüngeler, uydular ve bulutlar dahil) |
+| Yörüngeler · İsimler (masaüstü) | Gezegen yörünge çizgilerini ve isim etiketlerini gösterir / gizler |
 | Genel Görünüm | Kamerayı tüm sistemi gösteren başlangıç açısına döndürür |
-| "Daha fazla / Daha az" (mobil/tablet) | Alt bilgi sayfasını genişletir / daraltır; kalan istatistikler ve "Biliyor muydunuz?" görünür olur |
+| Mobil: alt sayfa tutamacı / başlığı | Tıklama döngüsü: kapalı → orta → geniş → kapalı (yatayda kapalı ↔ geniş); yukarı/aşağı sürükleme kademeyi değiştirir, kapatma (X) sayfayı küçültür |
+| Mobil: hız çipi (`1×`) | 1× / 5× / 10× / 50× / 100× seçeneklerini yüzen menüde açar; seçim çipe yansır |
+| Mobil: ayarlar düğmesi | Yörüngeler ve İsimler anahtarlarını açar; açık durum onay işaretiyle gösterilir |
+| Mobil: sağ üst ikonlar | Gök cisimleri çekmecesini açar (modal, dışarı dokunma / `Esc` kapatır) ve sinematik moda geçirir |
+| Mobil: sinematik mod | Tüm arayüz ve etiketleri gizler; yalnızca sahne ve sağ üstteki çıkış butonu kalır |
 | Mobil menüde dışarı dokunma / `Esc` / Kapat | Menüyü kapatır |
 
 Notlar:
 
 - Güneş'in plazma hareketi gerçek zamanda akar; duraklatma simülasyondaki gök cisimlerini durdurur.
 - İsim etiketleri dekoratiftir ve tıklamayı engellemez; seçim sol menüden veya doğrudan gök cismine tıklayarak yapılır.
-- Odaklanılan cisim seçiliyken diğer gezegen etiketleri gizlenir, diğer yörüngeler geri plana çekilir; yalnızca seçili cisim ve varsa uyduları etiketlenir.
-- Mobil/tablette alt bilgi sayfası varsayılan olarak daraltılmıştır; kalan içeriğe tutamaçtan genişleterek veya kaydırarak ulaşılır. Genişletilmiş sayfa marka ve menü düğmesinin altına taşmayacak biçimde sınırlandırılır; bu sırada kompakt düzende sahne etiketleri gizlenir.
+- Odaklanılan cisim seçiliyken diğer gezegen etiketleri gizlenir, diğer yörüngeler geri plana çekilir; yalnızca seçili cisim ve (masaüstünde) uyduları etiketlenir. Kompakt/mobil düzende uydu etiketleri gösterilmez.
+- Mobil/tablette alt bilgi sayfası varsayılan olarak kapalı (56px) başlar ve her gök cismi seçiminde kapalı kalır. Üç kademe: kapalı (yalnızca tutamaç + ad), orta (3 satır açıklama; genel görünümde ilk iki özet istatistik), geniş (tüm istatistikler + "Biliyor muydunuz?"). Orta ve geniş kademe yükseklikleri içeriğe göre otomatik hesaplanır; geniş kademe ekranın üst sınırına ulaşırsa içerik kaydırılır. Sayfa açıkken sahne etiketleri gizlenir.
 - Mobil menü açıkken arka plan karartılır, odak menü içinde tutulur; kapalıyken menü `inert` ve `aria-hidden` durumundadır.
+- Yatay telefonda (≥640px genişlik, ≤560px yükseklik) alt sayfa solda, kontrol çubuğu sağda aynı satırdadır; alt sayfa iki kademelidir (kapalı ↔ geniş) ve çekmece iki sütunlu düzendedir.
+
+### Mobil Arayüz
+
+Mobil tasarım, sahneyi ön plana alan harita benzeri bir katman düzeni kullanır (≤1100px):
+
+- **Sahne:** Tam ekran; varsayılan görünümde ekranın ≈%86–89'u (yatayda ≈%84) görselleştirmeye ayrılır.
+- **Üst katman:** 24px logo + 13px başlık (alt başlık gizli), sağ üstte 44px gök cisimleri ve sinematik mod butonları.
+- **Alt sayfa:** 56px kapanabilir tutamaç + ad; orta/geniş kademelerde sadeleştirilmiş içerik (mobilde tekrar eden başlık, eyebrow, kamera notu ve ipuçları gizlenir; istatistikler çerçevesiz düzende, "Biliyor muydunuz?" ince bir ayırıcıyla gösterilir).
+- **Kontrol çubuğu:** Tek satır, kapsayıcı kutusu olmadan 44px hedefler: oynat/duraklat, hız çipi, sıfırla, ayarlar. Hız ve ayarlar yüzen menülerdir.
+- **Teknik:** `#app` için `100dvh` (fallback `100vh`), `env(safe-area-inset-*)` tabanlı `--safe-*` değişkenleri, `visualViewport`/`orientationchange`/resize güncellemeleri, `touch-action: none` ile alt sayfa sürüklemesinin kamera kontrollerinden ayrılması.
+- **Öncesi/sonrası ekran görüntüleri:** `docs/mobile-redesign/before/` ve `docs/mobile-redesign/after/` (360, 390, 430, 768 genişlikler; 844×390 ve 740×360 yatay; 1440×900 masaüstü).
 
 ## Ölçek ve Bilimsel Notlar
 
@@ -190,9 +205,9 @@ Betik, Chrome'u Playwright ile başlatır ve her senaryoyu gerçek assertion'lar
 - Kamera: geçiş sırasında sürükleme/tekerleğin odağı bozmaması, takip modunda döndürme ve yakınlaştırma, odaklıyken masaüstünden kompakt düzene resize sonrası yeni odak mesafesine uyarlanma, sıfırlama, sahne tıklamasıyla doğru seçim.
 - Duraklatma (simülasyon zamanı durur), 100× hız oranı, yörünge/isim açma-kapama.
 - 1920×1080 ve 1024×768 yeniden boyutlandırma; `h1` → `main` belge sırası.
-- Mobil 390×844, 360×740, 320×568 ve yatay 844×390: yatay taşma yok, kontrol çubuğu sığar, oynat düğmesi görünür/tıklanabilir, modal menü (odak, `Esc`, scrim, inert), Satürn seçimi ve halkaların kadraja sığması, seçili etiketin görünür alanda ve markayla çakışmaması, daraltılmış sahne alanı ≥ %45, genişletilmiş alt sayfanın menü düğmesiyle çakışmaması ve tutamacın her yerinden tıklanabilmesi, genişletilmiş sayfada etiketlerin gizlenmesi, "Biliyor muydunuz?" bölümünün alt sayfa genişletilerek görülmesi, bilgi içeriği bölgesinin (`role="region"`) adlandırılmış olması.
+- Mobil 390×844, 360×800, 430×932, 768×1024, 320×568 ve yatay 844×390 / 740×360: sahne alanı ≥ %80, alt sayfanın 56px kapalı başlaması ve seçimde kapalı kalması, üç kademe (tutamaç döngüsü, kapatma, yukarı/aşağı sürükleme, orta kademede istatistik/fakt gizli, geniş kademede tüm bilgiler + kaydırma, içerik kadar otomatik yükseklik), genel görünümde orta kademede ilk iki özet istatistik, mobilde yalnızca seçili gezegen etiketinin görünmesi, hız ve ayarlar açılır menüleri (dışarı tıklama, onay işareti), modal çekmece (odak, `Esc`, scrim, inert), sinematik mod ve çıkış, yatayda iki sütunlu çekmece + yan yana sayfa/çubuk, yatayda orta kademenin atlanması, bilgi içeriği bölgesinin (`role="region"`) adlandırılmış olması.
 
-Son çalıştırmada 133 kontrolün tamamı geçmiştir. Test çalıştırmasında tarayıcı konsolunda hata veya uyarı görülmemiştir.
+Son çalıştırmada 261 kontrolün tamamı geçmiştir. Test çalıştırmasında tarayıcı konsolunda hata veya uyarı görülmemiştir. Bağımsız QA denetiminde 109 kontrolün 108'i geçmiş, tek düşük bulgu (740×360 yatayda 1px çakışma) sonrasında giderilmiştir.
 
 > Not: `scripts/visual-test.mjs` içindeki `CHROME` yolu Windows'taki standart Google Chrome kurulumuna göredir; farklı bir tarayıcı için `CHROME_PATH` ortam değişkenini kullanın. Üretim derlemesini test etmek için `SOLARIS_URL="http://127.0.0.1:4173/?test=1"` ayarlanabilir.
 
@@ -229,4 +244,5 @@ Her `main` dalına yapılan push, Vercel'de otomatik üretim dağıtımı (Produ
 - Satürn halkaları gezegene gölge düşürmez; halka-gezegen gölge etkileşimi yaklaşık olarak modellenmemiştir.
 - Uydular Ay dokusunun renklendirilmiş hâlini kullanır (İo, Europa, Titan vb. için ayrı yüzey haritaları yoktur).
 - Klavye ile kamera döndürme/yakınlaştırma yoktur; klavye erişimi menü, bilgi paneli ve kontrol çubuğu üzerindendir.
-- Testler Chromium (headless, SwiftShader) üzerinde yürütülmüştür; gerçek iOS Safari / Android cihaz performansı ve dokunmatik pinch-zoom bu ortamda doğrulanmamıştır.
+- Mobilde uydu etiketleri gösterilmez (uydular küçük küreler ve yörüngeleriyle görünür); genel görünümde sığmayan iç gezegen etiketleri çakışmayı önlemek için gizlenebilir.
+- Testler Chromium (headless, SwiftShader) üzerinde yürütülmüştür; gerçek iOS Safari / Android cihaz performansı, çentikli ekran `safe-area` değerleri ve dokunmatik pinch-zoom bu ortamda doğrulanmamıştır.

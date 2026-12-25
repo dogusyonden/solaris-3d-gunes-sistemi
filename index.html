@@ -29,18 +29,30 @@
         <div class="vignette" aria-hidden="true"></div>
         <div id="labels" class="labels" aria-hidden="true"></div>
 
-        <aside id="info-panel" class="panel info-panel" aria-live="polite" aria-label="Seçili gök cismi bilgileri">
-          <button
-            id="sheet-handle"
-            class="sheet-handle"
-            type="button"
-            aria-expanded="false"
-            aria-controls="info-content"
-            aria-label="Bilgi panelini genişlet"
-          >
+        <aside id="info-panel" class="panel info-panel" data-sheet="min" aria-live="polite" aria-label="Seçili gök cismi bilgileri">
+          <div id="sheet-header" class="sheet-header">
             <span class="grabber" aria-hidden="true"></span>
-            <span class="sheet-hint" id="sheet-hint">Daha fazla</span>
-          </button>
+            <div class="sheet-title-row">
+              <button
+                id="sheet-handle"
+                class="sheet-handle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="info-content"
+                aria-label="Bilgi panelini aç"
+              >
+                <span id="sheet-title" class="sheet-title">Güneş Sistemi</span>
+                <svg class="sheet-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 15l6-6 6 6" />
+                </svg>
+              </button>
+              <button id="sheet-close" class="sheet-close" type="button" aria-label="Bilgi panelini küçült" title="Küçült" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
+          </div>
           <div id="info-content" class="info-content" role="region" aria-label="Bilgi içeriği"></div>
         </aside>
       </main>
@@ -63,6 +75,18 @@
         </svg>
         <span class="label-open">Gök Cisimleri</span>
         <span class="label-close">Kapat</span>
+      </button>
+
+      <button id="btn-cinematic" class="icon-btn cinematic-toggle" type="button" aria-label="Sinematik moda geç" title="Sinematik mod" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" />
+        </svg>
+      </button>
+
+      <button id="btn-exit-cinematic" class="icon-btn cinematic-exit" type="button" aria-label="Arayüzü geri getir" title="Arayüzü göster" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3v3a2 2 0 0 1-2 2H3M16 3v3a2 2 0 0 0 2 2h3M8 21v-3a2 2 0 0 0-2-2H3M16 21v-3a2 2 0 0 1 2-2h3" />
+        </svg>
       </button>
 
       <aside id="sidebar" class="panel sidebar" aria-label="Gök cisimleri menüsü">
@@ -88,7 +112,7 @@
           </svg>
         </button>
 
-        <div class="speed-group" role="group" aria-label="Zaman hızı">
+        <div class="speed-group" id="speed-group" role="group" aria-label="Zaman hızı">
           <button class="speed is-active" type="button" data-speed="1" aria-pressed="true">1×</button>
           <button class="speed" type="button" data-speed="5" aria-pressed="false">5×</button>
           <button class="speed" type="button" data-speed="10" aria-pressed="false">10×</button>
@@ -128,6 +152,63 @@
 
         <span class="time-readout" id="time-readout" title="Simülasyonda geçen süre">0,0 yıl</span>
         <span class="flex-break" aria-hidden="true"></span>
+
+        <button
+          id="btn-speed"
+          class="ctrl speed-chip"
+          type="button"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="speed-group"
+          aria-label="Simülasyon hızı: 1×"
+          title="Simülasyon hızı"
+        >
+          <span class="speed-label" id="speed-label">1×</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 15l6-6 6 6" />
+          </svg>
+        </button>
+
+        <button
+          id="btn-settings"
+          class="ctrl"
+          type="button"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="mobile-settings"
+          aria-label="Görünüm ayarları"
+          title="Görünüm ayarları"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+            <circle cx="15" cy="7" r="2.2" />
+            <circle cx="9" cy="17" r="2.2" />
+          </svg>
+        </button>
+
+        <div id="mobile-settings" class="mobile-settings" role="group" aria-label="Görünüm ayarları">
+          <button id="m-btn-orbits" class="m-toggle is-on" type="button" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
+              <ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(-24 12 12)" />
+              <ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(36 12 12)" opacity=".55" />
+            </svg>
+            <span>Yörüngeler</span>
+            <svg class="m-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          </button>
+          <button id="m-btn-labels" class="m-toggle is-on" type="button" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 5.5h9.2L20 12l-6.8 6.5H4z" />
+              <circle cx="8.3" cy="12" r="1.4" fill="currentColor" stroke="none" />
+            </svg>
+            <span>İsimler</span>
+            <svg class="m-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          </button>
+        </div>
       </footer>
 
       <div id="toast" class="toast" role="status" aria-live="polite"></div>

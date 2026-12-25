@@ -38,6 +38,7 @@ ui = new UI({
   onToggleOrbits: () => toggleOrbits(),
   onToggleLabels: () => toggleLabels(),
   onReset: () => resetView(),
+  onCinematicChange: (active) => cam?.setCinematic(active),
 });
 
 /** Cihaz sınıfına göre doku çözünürlüğü: masaüstü HD, tablet 2K, telefon 1K. */
@@ -80,7 +81,18 @@ async function boot() {
     cam.update(0, 0);
 
     bindCanvasEvents();
-    window.addEventListener('resize', onResize);
+    // Adres çubuğu açılıp kapanırken (mobil) ve döndürmede yerleşimi güncelle
+    let resizeRaf = 0;
+    const requestResize = () => {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        onResize();
+      });
+    };
+    window.addEventListener('resize', requestResize);
+    window.addEventListener('orientationchange', requestResize);
+    window.visualViewport?.addEventListener('resize', requestResize);
     document.addEventListener('visibilitychange', () => {
       lastFrame = performance.now();
     });
@@ -249,6 +261,7 @@ function onResize() {
   const h = window.innerHeight;
   sceneManager.resize(w, h);
   cam.setViewport(w / h);
+  ui.applySheetMetrics();
   ui.measureLabels();
 }
 
