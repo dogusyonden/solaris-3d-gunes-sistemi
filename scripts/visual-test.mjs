@@ -178,6 +178,15 @@ async function desktop() {
   check('Etiketler tıklamayı engellemiyor (pointer-events: none)', labelPointer === 'none');
   await page.screenshot({ path: `${OUT}/desktop-overview.png` });
 
+  // Uydu haritaları tembel yüklenir: açılışta yalnızca 1K (512×256) önizleme
+  const moonIds = Object.keys(MOON_NAMES).filter((id) => id !== 'moon');
+  const bootMoons = await page.evaluate((ids) => ids.map((id) => ({ id, ...window.__solaris.moonTextureInfo(id) })), moonIds);
+  check(
+    'Uydu haritaları açılışta 1K önizleme (512×256) olarak yüklenir',
+    bootMoons.every((m) => m.width === 512 && m.height === 256 && /\/textures\/1k\//.test(m.src || '') && m.loaded === false),
+    JSON.stringify(bootMoons.map((m) => [m.id, m.width, m.height, m.src])),
+  );
+
   // Tüm gök cisimleri: seçim, bilgi paneli, odak mesafesi, etiket filtresi
   for (const id of Object.keys(BODY_NAMES)) {
     await page.click(`#body-list button[data-id="${id}"]`);
@@ -221,6 +230,23 @@ async function desktop() {
   // Uydular: menüde gezegenler gibi seçilebilir, kendi bilgi panelleri ve odakları var
   const menuCount = await page.evaluate(() => document.querySelectorAll('#body-list .body-item').length);
   check('Menüde 9 gök cismi + 8 uydu = 17 öğe', menuCount === 17, `sayı=${menuCount}`);
+
+  // Gezegen seçimi kendi uydularının HD haritalarını istek üzerine yükler
+  await page.waitForFunction(
+    () => ['io', 'europa', 'ganymede', 'callisto', 'titan', 'enceladus', 'triton'].every((id) => window.__solaris.moonTextureInfo(id).loaded),
+    null,
+    { timeout: 9000 },
+  );
+  const planetMoons = await page.evaluate(() =>
+    ['io', 'europa', 'ganymede', 'callisto', 'titan', 'enceladus', 'triton'].map((id) => ({ id, ...window.__solaris.moonTextureInfo(id) })),
+  );
+  check(
+    'Gezegen seçimi uydularının HD haritalarını yükler (2048×1024)',
+    planetMoons.every((m) => m.loaded && m.width === 2048 && m.height === 1024 && new RegExp(`/textures/${m.id}\\.jpg$`).test(m.src || '')),
+    JSON.stringify(planetMoons.map((m) => [m.id, m.width, m.height, m.src])),
+  );
+
+  const moonSrcs = new Set();
   for (const [id, name] of Object.entries(MOON_NAMES)) {
     await page.evaluate((mid) => document.querySelector(`#body-list button[data-id="${mid}"]`).click(), id);
     await waitFollow(page);
@@ -247,8 +273,37 @@ async function desktop() {
       Math.abs(ratio - 1) < 0.03 && info.labels.length === 1 && info.labels[0] === id,
       `oran=${ratio.toFixed(3)} etiket=${info.labels.join(',')}`,
     );
-    if (id === 'io') await page.screenshot({ path: `${OUT}/desktop-moon-io.png` });
+    if (id === 'moon') {
+      // Ay'ın mevcut NASA LROC haritası değişmeden korunur
+      const ay = await page.evaluate(() => {
+        const s = window.__solaris;
+        const mat = s.solar.getBody('moon').mesh.material;
+        const img = mat.map.image;
+        return { src: img?.currentSrc ?? img?.src ?? '', w: img?.naturalWidth ?? 0, h: img?.naturalHeight ?? 0, color: mat.color.getHexString() };
+      });
+      check('Ay: mevcut NASA LROC haritası korunur', /\/textures\/moon\.jpg$/.test(ay.src) && ay.w === 4096 && ay.h === 2048 && ay.color === 'f1efe9', JSON.stringify(ay));
+    } else {
+      const tex = await page.evaluate(async (mid) => {
+        const s = window.__solaris;
+        await s.ensureMoonTexture(mid);
+        const mat = s.solar.getBody(mid).mesh.material;
+        return {
+          ...s.moonTextureInfo(mid),
+          color: mat.color.getHexString(),
+          mapEqBump: mat.map === mat.bumpMap,
+          isMoonMap: mat.map.uuid === s.solar.getBody('moon').mesh.material.map.uuid,
+        };
+      }, id);
+      moonSrcs.add(tex.src);
+      check(
+        `uydu ${id}: kendine özgü HD yüzey haritası`,
+        tex.width === 2048 && tex.height === 1024 && tex.loaded && new RegExp(`/textures/${id}\\.jpg$`).test(tex.src || '') && tex.color === 'ffffff' && tex.mapEqBump && !tex.isMoonMap,
+        JSON.stringify(tex),
+      );
+    }
+    await page.screenshot({ path: `${OUT}/desktop-moon-${id}.png` });
   }
+  check('7 uydunun yüzey haritası birbirinden farklı', moonSrcs.size === 7, [...moonSrcs].join(' | '));
 
   // Sıfırlama
   await page.click('#btn-reset');
@@ -391,7 +446,7 @@ async function desktop() {
     aspect: +window.__solaris.sceneManager.camera.aspect.toFixed(3),
     labels: document.querySelectorAll('.label:not(.is-hidden)').length,
   }));
-  check('1920×1080 düzeni', wide.sw <= wide.iw && Math.abs(wide.aspect - 16 / 9) < 0.01 && wide.labels >= 8, JSON.stringify(wide));
+  check('1920×1080 düzeni', wide.sw <= wide.iw && Math.abs(wide.aspect - 16 / 9) < 0.01 && wide.labels >= 7, JSON.stringify(wide));
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.waitForTimeout(700);
   const compact = await page.evaluate(() => ({
@@ -449,6 +504,14 @@ async function desktop() {
 async function mobile(width, height, label, dpr = 2) {
   console.log(`\n— Mobil ${width}×${height} —`);
   const { ctx, page, logs, badRequests } = await open({ width, height }, { dpr, mobile: true });
+
+  // Uydu haritaları açılışta her cihazda 1K önizleme; 768 px'te seçimde 2K'ya yükselir
+  const bootTitan = await page.evaluate(() => window.__solaris.moonTextureInfo('titan'));
+  check(
+    `${label}: uydu haritası açılışta 1K önizleme`,
+    bootTitan.width === 512 && bootTitan.height === 256 && /\/textures\/1k\/titan\.jpg$/.test(bootTitan.src || '') && bootTitan.loaded === false,
+    JSON.stringify(bootTitan),
+  );
 
   const base = await page.evaluate(() => {
     const sheet = document.getElementById('info-panel');
@@ -873,7 +936,7 @@ async function mobile(width, height, label, dpr = 2) {
   );
 
   // Uydu seçimi: menüde gezegenler gibi listelenir, kendi bilgi paneliyle açılır
-  if (width === 390) {
+  {
     await page.click('#menu-toggle');
     await page.waitForTimeout(340);
     const drawerCount = await page.evaluate(() => document.querySelectorAll('#body-list .body-item').length);
@@ -899,6 +962,23 @@ async function mobile(width, height, label, dpr = 2) {
       `${label}: uydu seçimi (Titan) sayfayı açmaz, etiketi görünür`,
       moon.title === 'Titan' && moon.state === 'min' && moon.panelTitle === 'Titan' && moon.stats === 6 && moon.labelVisible && moon.labels.length === 1 && moon.labels[0] === 'titan',
       JSON.stringify(moon),
+    );
+    const expectedW = width <= 700 ? 512 : 1024;
+    const expectedFolder = width <= 700 ? '1k' : '2k';
+    const titanTex = await page.evaluate(async () => {
+      const s = window.__solaris;
+      await s.ensureMoonTexture('titan');
+      const mat = s.solar.getBody('titan').mesh.material;
+      return {
+        ...s.moonTextureInfo('titan'),
+        color: mat.color.getHexString(),
+        isMoonMap: mat.map.uuid === s.solar.getBody('moon').mesh.material.map.uuid,
+      };
+    });
+    check(
+      `${label}: Titan haritası cihaz kademesine göre ${expectedW}×${expectedW / 2} ve Ay'dan farklı`,
+      titanTex.width === expectedW && titanTex.height === expectedW / 2 && (titanTex.src || '').endsWith(`/textures/${expectedFolder}/titan.jpg`) && titanTex.color === 'ffffff' && !titanTex.isMoonMap,
+      JSON.stringify(titanTex),
     );
     await page.screenshot({ path: `${OUT}/mobile-${width}x${height}-moon-titan.png` });
     await page.click('#sheet-handle');

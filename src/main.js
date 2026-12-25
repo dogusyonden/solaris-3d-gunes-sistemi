@@ -6,7 +6,7 @@ import { CameraController } from './core/CameraController.js';
 import { SolarSystem } from './scene/SolarSystem.js';
 import { Sky } from './scene/Sky.js';
 import { UI } from './ui/UI.js';
-import { TEXTURE_MANIFEST } from './data/solarSystem.js';
+import { MOON_TEXTURE_MANIFEST, TEXTURE_MANIFEST } from './data/solarSystem.js';
 
 const canvas = document.getElementById('scene');
 
@@ -15,6 +15,10 @@ const canvas = document.getElementById('scene');
 /** @type {Sky} */ let sky;
 /** @type {CameraController} */ let cam;
 /** @type {UI} */ let ui;
+/** @type {AssetLoader} */ let assetLoader;
+/** @type {'hd'|'md'|'sm'} */ let textureTier = 'hd';
+/** Uydu haritalarının tembel yükleme durumu: id → { tier, promise } */
+const moonTextureLoads = new Map();
 
 let selectedId = null;
 let isPlaying = true;
@@ -61,11 +65,14 @@ async function boot() {
 
   try {
     const loader = new AssetLoader();
+    assetLoader = loader;
+    textureTier = pickTextureTier();
+    // Uydu haritaları (lazy) açılışta yalnızca 1K önizleme olarak yüklenir.
     const textures = await loader.loadAll(
-      TEXTURE_MANIFEST,
+      { ...TEXTURE_MANIFEST, ...MOON_TEXTURE_MANIFEST },
       sceneManager.maxAnisotropy,
       (loaded, total) => ui.setLoadingProgress(loaded, total),
-      { tier: pickTextureTier() },
+      { tier: textureTier },
     );
 
     if (loader.failed.length > 0) {
@@ -122,6 +129,25 @@ async function boot() {
         solar,
         cam,
         sceneManager,
+        assetLoader,
+        textureTier,
+        ensureMoonTexture,
+        moonTextureInfo: (id) => {
+          const body = solar.getBody(id);
+          const map = body?.mesh?.material?.map;
+          const img = map?.image;
+          const state = moonTextureLoads.get(id);
+          return {
+            key: body?.texture ?? null,
+            uuid: map?.uuid ?? null,
+            width: img?.naturalWidth ?? img?.width ?? null,
+            height: img?.naturalHeight ?? img?.height ?? null,
+            src: img?.currentSrc ?? img?.src ?? null,
+            tier: state?.tier ?? (textureTier === 'sm' ? 'sm' : 'preview'),
+            pending: Boolean(state?.promise),
+            loaded: Boolean(state?.loaded),
+          };
+        },
         getState: () => ({ selectedId, isPlaying, timeScale, simTime, showOrbits, showLabels }),
       };
     }
@@ -135,9 +161,45 @@ async function boot() {
 
 // ---------- Simülasyon kontrolleri ----------
 
+/**
+ * Bir uydunun tam çözünürlüklü haritasını istek üzerine yükler (masaüstü HD,
+ * tablet 2K). Telefonda açılış önizlemesi zaten tam çözünürlüktür (1K).
+ * Aynı uydu için birden fazla çağrı tek yüklemeyi paylaşır.
+ */
+function ensureMoonTexture(id) {
+  const def = MOON_TEXTURE_MANIFEST[id];
+  if (!def || !solar || !assetLoader) return Promise.resolve(false);
+  if (textureTier === 'sm') return Promise.resolve(true);
+  const body = solar.getBody(id);
+  if (!body?.isMoonBody) return Promise.resolve(false);
+  const existing = moonTextureLoads.get(id);
+  if (existing?.tier === textureTier) {
+    if (existing.loaded) return Promise.resolve(true);
+    if (existing.promise) return existing.promise;
+  }
+  const tier = textureTier;
+  const promise = assetLoader.loadVariant(id, def, sceneManager.maxAnisotropy, tier).then((tex) => {
+    if (!tex) {
+      moonTextureLoads.delete(id);
+      return false;
+    }
+    solar.setMoonTexture(id, tex);
+    moonTextureLoads.set(id, { tier, loaded: true, promise: null });
+    return true;
+  });
+  moonTextureLoads.set(id, { tier, loaded: false, promise });
+  return promise;
+}
+
 function selectBody(id) {
   const body = solar.getBody(id);
   if (!body) return;
+  // Uydu seçilince kendi haritası, gezegen seçilince uydularının haritaları yüklenir.
+  if (body.texture) {
+    ensureMoonTexture(id);
+  } else if (body.moons?.length) {
+    for (const m of body.moons) if (m.cfg.texture) ensureMoonTexture(m.cfg.id);
+  }
   selectedId = id;
   ui.setActive(id);
   ui.renderBody(body);

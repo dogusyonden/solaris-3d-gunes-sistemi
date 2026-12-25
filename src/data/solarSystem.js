@@ -51,6 +51,31 @@ export const TEXTURE_MANIFEST = {
   milkyway: tex('milkyway.jpg', true, '#05060d'),
 };
 
+/**
+ * Ay dışındaki 7 uydunun gerçek yüzey haritaları (equirectangular).
+ * HD (masaüstü) 2048×1024, 2K (tablet) 1024×512, 1K (telefon) 512×256 olarak
+ * üretilir. `lazy: true` → açılışta yalnızca 1K önizleme yüklenir; HD/2K
+ * varyant uydu (veya ana gezegeni) seçildiğinde istek üzerine yüklenir.
+ */
+const moonTex = (file, fallback) => ({
+  url: TEX('', file),
+  url2k: TEX('2k/', file),
+  url1k: TEX('1k/', file),
+  srgb: true,
+  fallback,
+  lazy: true,
+});
+
+export const MOON_TEXTURE_MANIFEST = {
+  io: moonTex('io.jpg', '#c9a45c'),
+  europa: moonTex('europa.jpg', '#d6cec2'),
+  ganymede: moonTex('ganymede.jpg', '#9a9084'),
+  callisto: moonTex('callisto.jpg', '#75695f'),
+  titan: moonTex('titan.jpg', '#c48d54'),
+  enceladus: moonTex('enceladus.jpg', '#dfe8ee'),
+  triton: moonTex('triton.jpg', '#c4b5b9'),
+};
+
 export const OVERVIEW = {
   eyebrow: 'GENEL GÖRÜNÜM',
   title: 'Güneş Sistemi',
@@ -295,7 +320,7 @@ export const PLANETS = [
         period: 6,
         inclination: 0.04,
         startAngle: 0.3,
-        tint: '#ffe08a',
+        texture: 'io',
         description:
           'Jüpiter’in dört büyük Galileo uydusundan en içte olanı. Sarı-turuncu rengini yüzeyini kaplayan kükürt bileşiklerinden alır; gelgit ısınması içini sürekli erimiş tutar.',
         stats: [
@@ -320,7 +345,7 @@ export const PLANETS = [
         period: 9.5,
         inclination: 0.05,
         startAngle: 2.1,
-        tint: '#f3ead8',
+        texture: 'europa',
         description:
           'Jüpiter’in en pürüzsüz uydusu. Parlak buz kabuğu kırmızımsı çatlak ağlarıyla kaplıdır ve altındaki okyanusun varlığına dair güçlü izler taşır.',
         stats: [
@@ -345,7 +370,7 @@ export const PLANETS = [
         period: 14,
         inclination: 0.03,
         startAngle: 4.0,
-        tint: '#cdbfae',
+        texture: 'ganymede',
         description:
           'Jüpiter’in en büyük uydusu. Buzlu ve kayalık yüzeyi açık renkli kraterli bölgeler ile koyu, oluklu arazilerden oluşur.',
         stats: [
@@ -370,7 +395,7 @@ export const PLANETS = [
         period: 21,
         inclination: 0.06,
         startAngle: 5.4,
-        tint: '#9b8d80',
+        texture: 'callisto',
         description:
           'Jüpiter’in dört Galileo uydusunun en dıştakisi. Koyu, kraterli ve jeolojik olarak durağan yüzeyi, erken Güneş Sistemi’nin izlerini korur.',
         stats: [
@@ -427,7 +452,7 @@ export const PLANETS = [
         period: 16,
         inclination: 0.05,
         startAngle: 1.4,
-        tint: '#f2b46a',
+        texture: 'titan',
         description:
           'Satürn’ün en büyük uydusu. Turuncu puslu atmosferi metan ve azot karışımından oluşur; yüzeyi Dünya’dakine benzer bir hidrolojik döngüye sahiptir.',
         stats: [
@@ -452,7 +477,7 @@ export const PLANETS = [
         period: 7,
         inclination: 0.03,
         startAngle: 4.2,
-        tint: '#f4f8fb',
+        texture: 'enceladus',
         description:
           'Satürn’ün parlak, buzlu küçük uydusu. Yüzeyi kar ve buzla kaplıdır; buz kabuğunun altında sıvı su içeren bir okyanus olduğu düşünülür.',
         stats: [
@@ -538,7 +563,7 @@ export const PLANETS = [
         period: -12,
         inclination: 0.42,
         startAngle: 2.8,
-        tint: '#d7e6ee',
+        texture: 'triton',
         description:
           'Neptün’ün en büyük uydusu. Voyager 2’nin 1989’daki geçişinde yüzeyinin azot buzulları ve “kavun kabuğu” dokusuyla kaplı olduğu görüldü; yüzey sıcaklığı Güneş Sistemi’ndeki en düşük değerlerden biridir.',
         stats: [

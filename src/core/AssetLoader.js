@@ -28,44 +28,57 @@ function withTimeout(promise, ms, label) {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
+function configureTexture(tex, def, anisotropy) {
+  tex.colorSpace = def.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.anisotropy = anisotropy;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 /**
  * Tüm gezegen dokularını yerel /textures klasöründen yükler.
  * Cihaz sınıfına göre doku çözünürlüğü seçilir:
- *   - 'hd' (masaüstü): 4K/2K kaynaklar
- *   - 'md' (tablet):   2K türevler
- *   - 'sm' (telefon):  1K türevler  (mobil GPU belleğini düşük tutar)
+ *   - 'hd' (masaüstü): 4K/2K kaynaklar (uydu haritaları 2048×1024)
+ *   - 'md' (tablet):   2K türevler (uydu haritaları 1024×512)
+ *   - 'sm' (telefon):  1K türevler  (uydu haritaları 512×256)
+ * `lazy: true` işaretli dokular (uydu haritaları) açılışta her cihazda yalnızca
+ * 1K önizleme olarak yüklenir; tam çözünürlüklü varyant `loadVariant` ile
+ * uydu seçildiğinde istek üzerine alınır.
  * Aynı anda en fazla CONCURRENCY doku yüklenir; hatalı dokular yedeklenir.
  */
 export class AssetLoader {
   constructor() {
     this.textures = {};
     this.failed = [];
+    this.loader = new THREE.TextureLoader();
+  }
+
+  /**
+   * Cihaz sınıfına göre istenecek URL. `preview: true` (açılış yüklemesi)
+   * tembel dokularda her cihazda 1K önizlemeyi seçer; `loadVariant` ise
+   * `preview` vermeden çağırır ve tam çözünürlüklü varyantı alır.
+   */
+  pickUrl(def, tier, { preview = false } = {}) {
+    if (def.lazy && preview) return def.url1k ?? def.url;
+    if (tier === 'sm') return def.url1k ?? def.url;
+    if (tier === 'md') return def.url2k ?? def.url;
+    return def.url;
   }
 
   async loadAll(manifest, anisotropy, onProgress, { tier = 'hd' } = {}) {
     const entries = Object.entries(manifest);
-    const loader = new THREE.TextureLoader();
     let loaded = 0;
     let cursor = 0;
-
-    const pickUrl = (def) => {
-      if (tier === 'sm') return def.url1k ?? def.url;
-      if (tier === 'md') return def.url2k ?? def.url;
-      return def.url;
-    };
 
     const worker = async () => {
       while (cursor < entries.length) {
         const [key, def] = entries[cursor++];
-        const url = pickUrl(def);
+        const url = this.pickUrl(def, tier, { preview: true });
         try {
-          const tex = await withTimeout(loader.loadAsync(url), LOAD_TIMEOUT_MS, url);
-          tex.colorSpace = def.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-          tex.anisotropy = anisotropy;
-          tex.wrapS = THREE.RepeatWrapping;
-          tex.wrapT = THREE.ClampToEdgeWrapping;
-          tex.needsUpdate = true;
-          this.textures[key] = tex;
+          const tex = await withTimeout(this.loader.loadAsync(url), LOAD_TIMEOUT_MS, url);
+          this.textures[key] = configureTexture(tex, def, anisotropy);
         } catch (err) {
           console.warn(`Doku yüklenemedi: ${url}`, err);
           this.failed.push(url);
@@ -79,5 +92,23 @@ export class AssetLoader {
     const workers = Array.from({ length: Math.min(CONCURRENCY, entries.length) }, () => worker());
     await Promise.all(workers);
     return this.textures;
+  }
+
+  /**
+   * Tek bir dokunun tam çözünürlüklü varyantını yükler (tembel yükseltme).
+   * Başarısız olursa null döner; mevcut önizleme/yedek doku korunur.
+   */
+  async loadVariant(key, def, anisotropy, tier = 'hd') {
+    const url = this.pickUrl(def, tier);
+    try {
+      const tex = await withTimeout(this.loader.loadAsync(url), LOAD_TIMEOUT_MS, url);
+      configureTexture(tex, def, anisotropy);
+      this.textures[key] = tex;
+      return tex;
+    } catch (err) {
+      console.warn(`Doku yüklenemedi: ${url}`, err);
+      if (!this.failed.includes(url)) this.failed.push(url);
+      return null;
+    }
   }
 }

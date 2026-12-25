@@ -203,15 +203,19 @@ export class SolarSystem {
       pivot.rotation.x = m.inclination ?? 0.05;
       group.add(pivot);
 
+      const textureKey = m.texture ?? 'moon';
+      const moonTexture = t[textureKey] ?? t.moon;
       const moonMat = new THREE.MeshStandardMaterial({
-        map: t.moon,
-        color: new THREE.Color(m.tint),
+        map: moonTexture,
+        // Gerçek uydu haritaları kendi renklerini taşır; Ay ise mevcut soluk tonuyla kalır.
+        color: new THREE.Color(m.texture ? '#ffffff' : (m.tint ?? '#ffffff')),
         roughness: 0.95,
         metalness: 0.0,
-        bumpMap: t.moon,
-        bumpScale: 0.012,
+        bumpMap: moonTexture,
+        bumpScale: m.texture ? 0.006 : 0.012,
       });
-      const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), moonMat);
+      const moonSegW = this.isMobile ? 36 : 48;
+      const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(1, moonSegW, Math.round(moonSegW * 0.66)), moonMat);
       moonMesh.scale.setScalar(m.radius);
       moonMesh.name = m.id;
       moonMesh.userData.bodyId = m.id;
@@ -340,5 +344,25 @@ export class SolarSystem {
 
   getBody(id) {
     return this.bodies.get(id);
+  }
+
+  /**
+   * Tembel yüklenen tam çözünürlüklü uydu haritasını malzemeye uygular ve
+   * eski önizleme dokusunu GPU belleğinden serbest bırakır.
+   */
+  setMoonTexture(id, texture) {
+    const body = this.bodies.get(id);
+    if (!body?.isMoonBody || !body.texture || !texture) return false;
+    const material = body.mesh.material;
+    const previous = material.map;
+    material.map = texture;
+    if (material.bumpMap) material.bumpMap = texture;
+    material.color.set('#ffffff');
+    material.needsUpdate = true;
+    this.textures[body.texture] = texture;
+    if (previous && previous !== texture && previous !== this.textures.moon) {
+      previous.dispose();
+    }
+    return true;
   }
 }
